@@ -53,6 +53,10 @@ public final class Lobby {
         }
     }
 
+    public boolean isJoinable() {
+        return status == LobbyStatus.OPEN && memberIds.size() < CAPACITY;
+    }
+
     public UUID getId() {
         return id;
     }

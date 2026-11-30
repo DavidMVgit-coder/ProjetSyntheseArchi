@@ -8,7 +8,9 @@ import hero.application.port.HeroRepository;
 import hero.infrastructure.InMemoryHeroRepository;
 import lobby.api.LobbyResource;
 import lobby.application.createLobby.CreateLobbyUseCase;
+import lobby.application.getLobby.GetLobbyUseCase;
 import lobby.application.leaveLobby.LeaveLobbyUseCase;
+import lobby.application.listLobbies.ListLobbiesUseCase;
 import lobby.application.port.LobbyRepository;
 import lobby.infrastructure.InMemoryLobbyRepository;
 import org.glassfish.hk2.utilities.binding.AbstractBinder;
@@ -38,6 +40,8 @@ public class ApiConfiguration extends ResourceConfig {
                 bind(new GetHeroUseCase(repository)).to(GetHeroUseCase.class);
                 bind(new CreateLobbyUseCase(lobbyRepository)).to(CreateLobbyUseCase.class);
                 bind(new LeaveLobbyUseCase(lobbyRepository)).to(LeaveLobbyUseCase.class);
+                bind(new ListLobbiesUseCase(lobbyRepository)).to(ListLobbiesUseCase.class);
+                bind(new GetLobbyUseCase(lobbyRepository)).to(GetLobbyUseCase.class);
                 bind(new CreatePlayerUseCase(playerRepository, passwordHasher)).to(CreatePlayerUseCase.class);
             }
         });

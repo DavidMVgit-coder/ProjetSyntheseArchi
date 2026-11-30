@@ -2,6 +2,7 @@ package lobby.api;
 
 import jakarta.inject.Inject;
 import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -11,9 +12,12 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.SecurityContext;
 import lobby.application.createLobby.CreateLobbyUseCase;
+import lobby.application.getLobby.GetLobbyUseCase;
 import lobby.application.leaveLobby.LeaveLobbyUseCase;
+import lobby.application.listLobbies.ListLobbiesUseCase;
 
 import java.security.Principal;
+import java.util.List;
 import java.util.UUID;
 
 @Path("/lobbies")
@@ -22,11 +26,29 @@ public class LobbyResource {
 
     private final CreateLobbyUseCase createLobbyUseCase;
     private final LeaveLobbyUseCase leaveLobbyUseCase;
+    private final ListLobbiesUseCase listLobbiesUseCase;
+    private final GetLobbyUseCase getLobbyUseCase;
 
     @Inject
-    public LobbyResource(CreateLobbyUseCase createLobbyUseCase, LeaveLobbyUseCase leaveLobbyUseCase) {
+    public LobbyResource(CreateLobbyUseCase createLobbyUseCase, LeaveLobbyUseCase leaveLobbyUseCase,
+            ListLobbiesUseCase listLobbiesUseCase, GetLobbyUseCase getLobbyUseCase) {
         this.createLobbyUseCase = createLobbyUseCase;
         this.leaveLobbyUseCase = leaveLobbyUseCase;
+        this.listLobbiesUseCase = listLobbiesUseCase;
+        this.getLobbyUseCase = getLobbyUseCase;
+    }
+
+    @GET
+    public List<LobbySummaryResponse> list(@Context SecurityContext securityContext) {
+        authenticatedPlayerId(securityContext);
+        return listLobbiesUseCase.execute().stream().map(LobbySummaryResponse::from).toList();
+    }
+
+    @GET
+    @Path("/{lobbyId}")
+    public LobbyResponse get(@PathParam("lobbyId") UUID lobbyId, @Context SecurityContext securityContext) {
+        authenticatedPlayerId(securityContext);
+        return LobbyResponse.from(getLobbyUseCase.execute(lobbyId));
     }
 
     @POST

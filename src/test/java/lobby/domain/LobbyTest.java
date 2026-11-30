@@ -136,4 +136,20 @@ class LobbyTest {
         assertThrows(PlayerNotInLobbyException.class, () -> lobby.leave(bram));
         assertFalse(lobby.getMemberIds().contains(bram));
     }
+
+    @Test
+    void isJoinableOnlyWhileOpenWithAnAvailableSlot() {
+        UUID hostId = UUID.randomUUID();
+        Lobby lobby = new Lobby(hostId);
+        assertTrue(lobby.isJoinable());
+
+        for (int i = 1; i < EXPECTED_LOBBY_CAPACITY; i++) {
+            lobby.join(UUID.randomUUID());
+        }
+        assertFalse(lobby.isJoinable());
+
+        Lobby closed = new Lobby(hostId);
+        closed.leave(hostId);
+        assertFalse(closed.isJoinable());
+    }
 }

@@ -1,5 +1,6 @@
 package lobby.api;
 
+import api.security.AuthenticatedPlayer;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
@@ -17,7 +18,6 @@ import lobby.application.createLobby.CreateLobbyUseCase;
 import lobby.application.leaveLobby.LeaveLobbyUseCase;
 import lobby.application.selectHero.SelectHeroUseCase;
 
-import java.security.Principal;
 import java.util.UUID;
 
 @Path("/lobbies")
@@ -38,7 +38,7 @@ public class LobbyResource {
 
     @POST
     public Response create(@Context SecurityContext securityContext) {
-        UUID playerId = authenticatedPlayerId(securityContext);
+        UUID playerId = AuthenticatedPlayer.idFrom(securityContext);
         LobbyResponse response = LobbyResponse.from(createLobbyUseCase.execute(playerId));
         return Response.status(Response.Status.CREATED).entity(response).build();
     }
@@ -48,7 +48,7 @@ public class LobbyResource {
     public Response leave(@PathParam("lobbyId") UUID lobbyId,
             @PathParam("playerId") UUID playerId,
             @Context SecurityContext securityContext) {
-        UUID authenticatedPlayerId = authenticatedPlayerId(securityContext);
+        UUID authenticatedPlayerId = AuthenticatedPlayer.idFrom(securityContext);
         leaveLobbyUseCase.execute(lobbyId, playerId, authenticatedPlayerId);
         return Response.noContent().build();
     }
@@ -60,30 +60,12 @@ public class LobbyResource {
             @PathParam("playerId") UUID playerId,
             SelectHeroRequest request,
             @Context SecurityContext securityContext) {
-        UUID authenticatedPlayerId = authenticatedPlayerId(securityContext);
+        UUID authenticatedPlayerId = AuthenticatedPlayer.idFrom(securityContext);
         if (request == null || request.heroId() == null) {
             throw new BadRequestException("Le champ heroId est obligatoire.");
         }
 
         return SelectHeroResponse.from(
                 selectHeroUseCase.execute(lobbyId, playerId, request.heroId(), authenticatedPlayerId));
-    }
-
-    private UUID authenticatedPlayerId(SecurityContext securityContext) {
-        Principal principal = securityContext == null ? null : securityContext.getUserPrincipal();
-        if (principal == null || principal.getName() == null) {
-            throw new AuthenticationRequiredException();
-        }
-
-        String name = principal.getName();
-        try {
-            UUID playerId = UUID.fromString(name);
-            if (!playerId.toString().equalsIgnoreCase(name)) {
-                throw new AuthenticationRequiredException();
-            }
-            return playerId;
-        } catch (IllegalArgumentException exception) {
-            throw new AuthenticationRequiredException();
-        }
     }
 }

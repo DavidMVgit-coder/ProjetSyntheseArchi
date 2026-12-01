@@ -6,10 +6,6 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * Version temporaire : les parties n'existent pas encore (story L6).
- * À remplacer par un adaptateur vers le module des parties.
- */
 public class InMemoryActiveGames implements ActiveGames {
 
     private final Set<UUID> heroesInGame = new HashSet<>();

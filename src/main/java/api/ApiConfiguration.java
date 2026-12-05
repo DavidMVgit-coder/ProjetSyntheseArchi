@@ -3,8 +3,10 @@ package api;
 import api.error.ApiExceptionHandler;
 import hero.api.HeroResource;
 import hero.application.createHero.CreateHeroUseCase;
+import hero.application.equipHero.EquipHeroUseCase;
 import hero.application.getHero.GetHeroUseCase;
 import hero.application.port.HeroRepository;
+import hero.infrastructure.InMemoryEquipmentCatalog;
 import hero.infrastructure.InMemoryHeroRepository;
 import lobby.api.LobbyResource;
 import lobby.application.createLobby.CreateLobbyUseCase;
@@ -34,8 +36,11 @@ public class ApiConfiguration extends ResourceConfig {
     }
 
     public ApiConfiguration(HeroCatalog heroCatalog, ActiveGames activeGames) {
+        this(new InMemoryHeroRepository(), heroCatalog, activeGames);
+    }
+
+    public ApiConfiguration(HeroRepository repository, HeroCatalog heroCatalog, ActiveGames activeGames) {
         property(ServerProperties.WADL_FEATURE_DISABLE, true);
-        HeroRepository repository = new InMemoryHeroRepository();
         LobbyRepository lobbyRepository = new InMemoryLobbyRepository();
         PlayerRepository playerRepository = new InMemoryPlayerRepository();
         PasswordHasher passwordHasher = new Argon2PasswordHasher();
@@ -44,6 +49,7 @@ public class ApiConfiguration extends ResourceConfig {
             @Override
             protected void configure() {
                 bind(new CreateHeroUseCase(repository)).to(CreateHeroUseCase.class);
+                bind(new EquipHeroUseCase(repository, new InMemoryEquipmentCatalog())).to(EquipHeroUseCase.class);
                 bind(new GetHeroUseCase(repository)).to(GetHeroUseCase.class);
                 bind(new CreateLobbyUseCase(lobbyRepository)).to(CreateLobbyUseCase.class);
                 bind(new LeaveLobbyUseCase(lobbyRepository)).to(LeaveLobbyUseCase.class);

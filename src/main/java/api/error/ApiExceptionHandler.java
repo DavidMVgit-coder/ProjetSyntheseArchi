@@ -7,6 +7,11 @@ import hero.application.getHero.InvalidHeroIdException;
 import hero.domain.exception.DomainException;
 import hero.domain.exception.HeroAlreadyExistsException;
 import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.NotAuthorizedException;
+import hero.application.HeroAccessDeniedException;
+import hero.application.equipHero.EquipmentNotFoundException;
+import hero.domain.exception.EquipmentNotAllowedException;
+import hero.domain.exception.ItemNotInInventoryException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
@@ -60,6 +65,21 @@ public class ApiExceptionHandler implements ExceptionMapper<Exception> {
 
     @Override
     public Response toResponse(Exception exception) {
+        if (exception instanceof NotAuthorizedException) {
+            return error(Response.Status.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "Un joueur authentifié est requis.");
+        }
+        if (exception instanceof HeroAccessDeniedException) {
+            return error(Response.Status.FORBIDDEN, "FORBIDDEN", exception.getMessage());
+        }
+        if (exception instanceof EquipmentNotFoundException) {
+            return error(Response.Status.NOT_FOUND, "EQUIPMENT_NOT_FOUND", exception.getMessage());
+        }
+        if (exception instanceof ItemNotInInventoryException) {
+            return error(Response.Status.CONFLICT, "ITEM_NOT_IN_INVENTORY", exception.getMessage());
+        }
+        if (exception instanceof EquipmentNotAllowedException) {
+            return error(UNPROCESSABLE_ENTITY, "EQUIPMENT_NOT_ALLOWED", exception.getMessage());
+        }
         if (exception instanceof AuthenticationRequiredException) {
             return error(Response.Status.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", exception.getMessage());
         }

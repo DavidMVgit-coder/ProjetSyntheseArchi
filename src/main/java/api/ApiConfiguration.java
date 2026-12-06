@@ -6,8 +6,10 @@ import game.infrastructure.HeroModuleStatsProvider;
 import game.infrastructure.InMemoryGameRepository;
 import hero.api.HeroResource;
 import hero.application.createHero.CreateHeroUseCase;
+import hero.application.equipHero.EquipHeroUseCase;
 import hero.application.getHero.GetHeroUseCase;
 import hero.application.port.HeroRepository;
+import hero.infrastructure.InMemoryEquipmentCatalog;
 import hero.infrastructure.InMemoryHeroRepository;
 import lobby.api.LobbyResource;
 import lobby.application.createLobby.CreateLobbyUseCase;
@@ -40,12 +42,16 @@ public class ApiConfiguration extends ResourceConfig {
     }
 
     public ApiConfiguration(HeroCatalog heroCatalog, ActiveGames activeGames) {
-        this(heroCatalog, activeGames, new InMemoryLobbyRepository());
+        this(new InMemoryHeroRepository(), heroCatalog, activeGames);
     }
 
-    public ApiConfiguration(HeroCatalog heroCatalog, ActiveGames activeGames, LobbyRepository lobbyRepository) {
+    public ApiConfiguration(HeroRepository repository, HeroCatalog heroCatalog, ActiveGames activeGames) {
+        this(repository, heroCatalog, activeGames, new InMemoryLobbyRepository());
+    }
+
+    public ApiConfiguration(HeroRepository repository, HeroCatalog heroCatalog, ActiveGames activeGames,
+            LobbyRepository lobbyRepository) {
         property(ServerProperties.WADL_FEATURE_DISABLE, true);
-        HeroRepository repository = new InMemoryHeroRepository();
         GetHeroUseCase getHeroUseCase = new GetHeroUseCase(repository);
         CreateGameUseCase createGameUseCase = new CreateGameUseCase(
                 new InMemoryGameRepository(), new HeroModuleStatsProvider(getHeroUseCase));
@@ -56,6 +62,7 @@ public class ApiConfiguration extends ResourceConfig {
             @Override
             protected void configure() {
                 bind(new CreateHeroUseCase(repository)).to(CreateHeroUseCase.class);
+                bind(new EquipHeroUseCase(repository, new InMemoryEquipmentCatalog())).to(EquipHeroUseCase.class);
                 bind(getHeroUseCase).to(GetHeroUseCase.class);
                 bind(new CreateLobbyUseCase(lobbyRepository)).to(CreateLobbyUseCase.class);
                 bind(new LeaveLobbyUseCase(lobbyRepository)).to(LeaveLobbyUseCase.class);

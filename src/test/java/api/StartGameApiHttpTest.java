@@ -2,6 +2,7 @@ package api;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import hero.infrastructure.InMemoryHeroRepository;
 import jakarta.annotation.Priority;
 import jakarta.ws.rs.Priorities;
 import jakarta.ws.rs.container.ContainerRequestContext;
@@ -46,7 +47,8 @@ class StartGameApiHttpTest {
         heroCatalog = new InMemoryHeroCatalog();
         lobbyRepository = new InMemoryLobbyRepository();
         ApiConfiguration configuration =
-                new ApiConfiguration(heroCatalog, new InMemoryActiveGames(), lobbyRepository);
+                new ApiConfiguration(new InMemoryHeroRepository(), heroCatalog, new InMemoryActiveGames(),
+                        lobbyRepository);
         configuration.register(new TestAuthenticationFilter());
         server = GrizzlyHttpServerFactory.createHttpServer(URI.create("http://127.0.0.1:0/"), configuration);
         int port = server.getListeners().iterator().next().getPort();

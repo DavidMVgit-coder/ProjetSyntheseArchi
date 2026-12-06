@@ -22,6 +22,7 @@ import org.glassfish.jersey.server.ResourceConfig;
 import org.glassfish.jersey.server.ServerProperties;
 import player.api.PlayerResource;
 import player.application.createPlayer.CreatePlayerUseCase;
+import player.application.getPlayerProfile.GetPlayerProfileUseCase;
 import player.application.port.PasswordHasher;
 import player.application.port.PlayerRepository;
 import player.infrastructure.Argon2PasswordHasher;
@@ -49,6 +50,7 @@ public class ApiConfiguration extends ResourceConfig {
                 bind(new LeaveLobbyUseCase(lobbyRepository)).to(LeaveLobbyUseCase.class);
                 bind(new SelectHeroUseCase(lobbyRepository, heroCatalog, activeGames)).to(SelectHeroUseCase.class);
                 bind(new CreatePlayerUseCase(playerRepository, passwordHasher)).to(CreatePlayerUseCase.class);
+                bind(new GetPlayerProfileUseCase(playerRepository)).to(GetPlayerProfileUseCase.class);
             }
         });
 

@@ -30,7 +30,7 @@ public final class HeroName {
     }
 
     private static boolean isValidFormat(String value) {
-        if (value.charAt(0) == ' ' || value.charAt(value.length() - 1) == ' ') {
+        if (value.startsWith(" ") || value.endsWith(" ")) {
             return false;
         }
 

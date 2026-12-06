@@ -58,7 +58,7 @@ public final class Lobby {
         }
 
         if (playerId.equals(hostId)) {
-            hostId = memberIds.get(0);
+            hostId = memberIds.getFirst();
         }
     }
 

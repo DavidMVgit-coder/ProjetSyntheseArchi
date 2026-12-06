@@ -39,10 +39,12 @@ import java.util.logging.Logger;
 @Provider
 public class ApiExceptionHandler implements ExceptionMapper<Exception> {
 
+    private static final int UNPROCESSABLE_ENTITY_STATUS = 422;
+
     private static final Response.StatusType UNPROCESSABLE_ENTITY = new Response.StatusType() {
         @Override
         public int getStatusCode() {
-            return 422;
+            return UNPROCESSABLE_ENTITY_STATUS;
         }
 
         @Override

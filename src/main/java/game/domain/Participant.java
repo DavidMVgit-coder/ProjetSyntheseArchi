@@ -7,6 +7,8 @@ import java.util.UUID;
 
 public final class Participant {
 
+    private static final int MIN_MAX_HIT_POINTS = 1;
+
     private final UUID playerId;
     private final UUID heroId;
     private final String heroName;
@@ -19,8 +21,9 @@ public final class Participant {
         if (heroName == null || heroName.isBlank()) {
             throw new InvalidGameException("Le nom du héros est obligatoire.");
         }
-        if (maxHitPoints < 1) {
-            throw new InvalidGameException("Le maximum de PV d'un héros doit être d'au moins 1.");
+        if (maxHitPoints < MIN_MAX_HIT_POINTS) {
+            throw new InvalidGameException(
+                    "Le maximum de PV d'un héros doit être d'au moins " + MIN_MAX_HIT_POINTS + ".");
         }
         this.heroName = heroName;
         this.currentHitPoints = currentHitPoints;

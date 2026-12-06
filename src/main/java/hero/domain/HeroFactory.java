@@ -25,6 +25,6 @@ public final class HeroFactory {
     private static int calculateMaxHpLevel1(HeroClass heroClass, CharacteristicSet characteristics) {
         int constitutionModifier = characteristics.getModifier(Characteristic.CONSTITUTION);
 
-        return Math.max(1, heroClass.getBaseHp() + constitutionModifier);
+        return Math.max(HealthPoints.MIN_MAXIMUM, heroClass.getBaseHp() + constitutionModifier);
     }
 }

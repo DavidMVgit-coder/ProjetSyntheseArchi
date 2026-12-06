@@ -6,6 +6,9 @@ import hero.application.createHero.CreateHeroUseCase;
 import hero.application.getHero.GetHeroUseCase;
 import hero.application.port.HeroRepository;
 import hero.infrastructure.InMemoryHeroRepository;
+import item.api.HeroInventoryResource;
+import item.application.addItemToInventory.AddItemToInventoryUseCase;
+import item.infrastructure.InMemoryInventoryRepository;
 import lobby.api.LobbyResource;
 import lobby.application.createLobby.CreateLobbyUseCase;
 import lobby.application.leaveLobby.LeaveLobbyUseCase;
@@ -37,6 +40,7 @@ public class ApiConfiguration extends ResourceConfig {
     public ApiConfiguration(HeroCatalog heroCatalog, ActiveGames activeGames) {
         property(ServerProperties.WADL_FEATURE_DISABLE, true);
         HeroRepository repository = new InMemoryHeroRepository();
+        InMemoryInventoryRepository inventoryRepository = new InMemoryInventoryRepository();
         LobbyRepository lobbyRepository = new InMemoryLobbyRepository();
         PlayerRepository playerRepository = new InMemoryPlayerRepository();
         PasswordHasher passwordHasher = new Argon2PasswordHasher();
@@ -46,6 +50,7 @@ public class ApiConfiguration extends ResourceConfig {
             protected void configure() {
                 bind(new CreateHeroUseCase(repository)).to(CreateHeroUseCase.class);
                 bind(new GetHeroUseCase(repository)).to(GetHeroUseCase.class);
+                bind(new AddItemToInventoryUseCase(repository, inventoryRepository)).to(AddItemToInventoryUseCase.class);
                 bind(new CreateLobbyUseCase(lobbyRepository)).to(CreateLobbyUseCase.class);
                 bind(new LeaveLobbyUseCase(lobbyRepository)).to(LeaveLobbyUseCase.class);
                 bind(new SelectHeroUseCase(lobbyRepository, heroCatalog, activeGames)).to(SelectHeroUseCase.class);
@@ -55,6 +60,7 @@ public class ApiConfiguration extends ResourceConfig {
         });
 
         register(HeroResource.class);
+        register(HeroInventoryResource.class);
         register(LobbyResource.class);
         register(PlayerResource.class);
         register(ApiExceptionHandler.class);

@@ -20,8 +20,11 @@ import lobby.application.LobbyNotFoundException;
 import lobby.application.selectHero.HeroInGameException;
 import lobby.application.selectHero.UnknownHeroException;
 import lobby.domain.exception.GameAlreadyStartedException;
+import lobby.domain.exception.NotEnoughPlayersException;
+import lobby.domain.exception.NotHostException;
 import lobby.domain.exception.PlayerAlreadyInOpenLobbyException;
 import lobby.domain.exception.PlayerNotInLobbyException;
+import lobby.domain.exception.PlayersNotReadyException;
 import player.application.login.InvalidCredentialsException;
 import player.application.login.InvalidLoginInputException;
 import player.domain.exception.EmailAlreadyTakenException;
@@ -80,6 +83,15 @@ public class ApiExceptionHandler implements ExceptionMapper<Exception> {
         }
         if (exception instanceof HeroInGameException) {
             return error(Response.Status.CONFLICT, "HERO_IN_GAME", exception.getMessage());
+        }
+        if (exception instanceof NotHostException) {
+            return error(Response.Status.FORBIDDEN, "NOT_HOST", exception.getMessage());
+        }
+        if (exception instanceof NotEnoughPlayersException) {
+            return error(Response.Status.CONFLICT, "NOT_ENOUGH_PLAYERS", exception.getMessage());
+        }
+        if (exception instanceof PlayersNotReadyException) {
+            return error(Response.Status.CONFLICT, "PLAYERS_NOT_READY", exception.getMessage());
         }
         if (exception instanceof GameAlreadyStartedException) {
             return error(Response.Status.CONFLICT, "GAME_ALREADY_STARTED", exception.getMessage());

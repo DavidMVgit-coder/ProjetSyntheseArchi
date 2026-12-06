@@ -1,5 +1,7 @@
 package hero.domain;
 
+import java.util.Objects;
+
 public final class ManaPoints {
 
     private final int maximum;
@@ -58,7 +60,7 @@ public final class ManaPoints {
 
     @Override
     public int hashCode() {
-        return 31 * maximum + current;
+        return Objects.hash(maximum, current);
     }
 
     @Override

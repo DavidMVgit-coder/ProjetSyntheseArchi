@@ -30,4 +30,9 @@ public class InMemoryHeroRepository implements HeroRepository {
     public synchronized Optional<Hero> fetchById(UUID heroId) {
         return Optional.ofNullable(heroes.get(heroId));
     }
+
+    @Override
+    public synchronized void save(Hero hero) {
+        heroes.put(hero.getHeroId(), hero);
+    }
 }

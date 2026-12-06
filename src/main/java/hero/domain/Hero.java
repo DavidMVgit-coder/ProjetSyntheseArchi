@@ -1,11 +1,22 @@
 package hero.domain;
 
+import hero.domain.exception.EquipmentNotAllowedException;
+import hero.domain.exception.ItemNotInInventoryException;
+
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 public class Hero {
 
+    private static final int MIN_HP_GAIN_PER_LEVEL = 1;
+    private static final int LEVEL_UP_BASE_HP_DIVISOR = 2;
+    private static final int INVENTORY_CAPACITY = 10;
+
     private final UUID heroId;
+    private final UUID ownerId;
     private final HeroName name;
     private final Species species;
     private final HeroClass heroClass;
@@ -13,11 +24,15 @@ public class Hero {
     private HealthPoints healthPoints;
     private ManaPoints manaPoints;
     private Progression progression;
+    private final List<String> inventory = new ArrayList<>();
+    private String weaponId;
+    private String armorId;
 
-    public Hero(HeroName name, Species species, HeroClass heroClass, CharacteristicSet characteristics,
+    public Hero(UUID ownerId, HeroName name, Species species, HeroClass heroClass, CharacteristicSet characteristics,
                 HealthPoints healthPoints, ManaPoints manaPoints, Progression progression)
     {
         this.heroId = UUID.randomUUID();
+        this.ownerId = ownerId;
         this.name = Objects.requireNonNull(name);
         this.species = Objects.requireNonNull(species);
         this.heroClass = Objects.requireNonNull(heroClass);
@@ -67,7 +82,75 @@ public class Hero {
     private int calculateHpGainPerLevel() {
         int constitutionModifier = characteristics.getModifier(Characteristic.CONSTITUTION);
 
-        return Math.max(1, (heroClass.getBaseHp() / 2) + constitutionModifier);
+        return Math.max(MIN_HP_GAIN_PER_LEVEL,
+                (heroClass.getBaseHp() / LEVEL_UP_BASE_HP_DIVISOR) + constitutionModifier);
+    }
+
+    public boolean isOwnedBy(UUID playerId) {
+        return ownerId != null && ownerId.equals(playerId);
+    }
+
+    public void addToInventory(String equipmentId) {
+        Objects.requireNonNull(equipmentId, "L'identifiant de l'équipement est obligatoire.");
+        if (inventory.size() >= INVENTORY_CAPACITY) {
+            throw new IllegalStateException("L'inventaire est plein.");
+        }
+        inventory.add(equipmentId);
+    }
+
+    public void equipWeapon(Equipment equipment) {
+        checkCanEquip(equipment, EquipmentType.WEAPON);
+        weaponId = equipment.id();
+    }
+
+    public void equipArmor(Equipment equipment) {
+        checkCanEquip(equipment, EquipmentType.ARMOR);
+        armorId = equipment.id();
+    }
+
+    private void checkCanEquip(Equipment equipment, EquipmentType expectedType) {
+        Objects.requireNonNull(equipment, "L'équipement est obligatoire.");
+
+        if (!inventory.contains(equipment.id())) {
+            throw new ItemNotInInventoryException(equipment.id());
+        }
+
+        if (equipment.type() != expectedType) {
+            throw new EquipmentNotAllowedException(
+                    "L'équipement '" + equipment.id() + "' n'est pas du type " + expectedType + ".");
+        }
+
+        if (!EquipmentRules.canUse(heroClass, equipment.id())) {
+            throw new EquipmentNotAllowedException(
+                    "La classe " + heroClass + " ne peut pas utiliser l'équipement '" + equipment.id() + "'.");
+        }
+    }
+
+    public int getArmorClass() {
+        int dexterityModifier = characteristics.getModifier(Characteristic.DEXTERITY);
+        if ("chain-mail".equals(armorId)) {
+            return 16;
+        }
+        if ("leather-armor".equals(armorId)) {
+            return 11 + dexterityModifier;
+        }
+        return 10 + dexterityModifier;
+    }
+
+    public List<String> getInventory() {
+        return List.copyOf(inventory);
+    }
+
+    public Optional<String> getWeaponId() {
+        return Optional.ofNullable(weaponId);
+    }
+
+    public Optional<String> getArmorId() {
+        return Optional.ofNullable(armorId);
+    }
+
+    public Optional<UUID> getOwnerId() {
+        return Optional.ofNullable(ownerId);
     }
 
     public UUID getHeroId() {

@@ -1,7 +1,10 @@
 package lobby.domain;
 
 import lobby.domain.exception.GameAlreadyStartedException;
+import lobby.domain.exception.NotEnoughPlayersException;
+import lobby.domain.exception.NotHostException;
 import lobby.domain.exception.PlayerNotInLobbyException;
+import lobby.domain.exception.PlayersNotReadyException;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -14,6 +17,7 @@ import java.util.UUID;
 public final class Lobby {
 
     private static final int CAPACITY = 4;
+    private static final int MIN_PLAYERS_TO_START = 2;
 
     private final UUID id;
     private UUID hostId;
@@ -54,7 +58,7 @@ public final class Lobby {
         }
 
         if (playerId.equals(hostId)) {
-            hostId = memberIds.get(0);
+            hostId = memberIds.getFirst();
         }
     }
 
@@ -69,6 +73,36 @@ public final class Lobby {
         }
 
         selectedHeroIds.put(playerId, heroId);
+    }
+
+    public List<Seat> seatsForNewGame(UUID requesterId) {
+        if (!hostId.equals(requesterId)) {
+            throw new NotHostException();
+        }
+
+        if (status == LobbyStatus.STARTED) {
+            throw new GameAlreadyStartedException();
+        }
+
+        if (memberIds.size() < MIN_PLAYERS_TO_START) {
+            throw new NotEnoughPlayersException(MIN_PLAYERS_TO_START);
+        }
+
+        List<UUID> playersWithoutHero = memberIds.stream()
+                .filter(memberId -> !selectedHeroIds.containsKey(memberId))
+                .toList();
+        if (!playersWithoutHero.isEmpty()) {
+            throw new PlayersNotReadyException(playersWithoutHero);
+        }
+
+        return memberIds.stream()
+                .map(memberId -> new Seat(memberId, selectedHeroIds.get(memberId)))
+                .toList();
+    }
+
+    public void startGame(UUID requesterId) {
+        seatsForNewGame(requesterId);
+        status = LobbyStatus.STARTED;
     }
 
     public Optional<UUID> getSelectedHeroId(UUID playerId) {

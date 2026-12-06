@@ -1,6 +1,7 @@
 package hero.domain;
 
 import java.util.Arrays;
+import java.util.Objects;
 
 public final class Progression {
 
@@ -51,6 +52,6 @@ public final class Progression {
 
     @Override
     public int hashCode() {
-        return 31 * level + experience;
+        return Objects.hash(level, experience);
     }
 }

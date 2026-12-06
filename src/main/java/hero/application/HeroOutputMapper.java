@@ -14,6 +14,9 @@ public final class HeroOutputMapper {
                 hero.getHealthPoints().getCurrent(),
                 hero.getHealthPoints().getMaximum(),
                 hero.getManaPoints().getCurrent(),
-                hero.getManaPoints().getMaximum());
+                hero.getManaPoints().getMaximum(),
+                hero.getWeaponId().orElse(null),
+                hero.getArmorId().orElse(null),
+                hero.getInventory());
     }
 }

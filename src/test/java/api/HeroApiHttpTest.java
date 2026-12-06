@@ -66,7 +66,7 @@ class HeroApiHttpTest {
         assertEquals("ELF", hero.path("species").asText());
         assertEquals("RANGER", hero.path("heroClass").asText());
         assertEquals(1, hero.path("level").asInt());
-        assertEquals(9, hero.size());
+        assertEquals(12, hero.size());
         assertTrue(hero.path("maxHitPoints").asInt() > 0);
         assertEquals(hero.path("maxHitPoints"), hero.path("currentHitPoints"));
         assertEquals(hero.path("maxMana"), hero.path("currentMana"));

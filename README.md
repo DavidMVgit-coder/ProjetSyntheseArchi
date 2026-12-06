@@ -3,10 +3,10 @@
 Projet sur D&D pour architecture logicielle.
 
 API REST développée en Java avec **Jersey (JAX-RS)**. Elle gère des héros, des
-comptes joueurs et des lobbies. Toutes les données sont conservées en mémoire et
+comptes joueurs, des lobbies et des parties. Toutes les données sont conservées en mémoire et
 sont perdues lorsque le serveur est arrêté.
 
-Le code est découpé en modules (`hero`, `player`, `lobby`, `item`), chacun
+Le code est découpé en modules (`hero`, `player`, `lobby`, `game`, `item`), chacun
 organisé en couches `domain`, `application`, `infrastructure` et `api`.
 
 ## Prérequis
@@ -48,6 +48,7 @@ projet et pour le lancement des tâches Maven.
 | POST | `/players` | Créer un compte joueur |
 | POST | `/lobbies` | Créer un lobby (joueur authentifié) |
 | DELETE | `/lobbies/{lobbyId}/players/{playerId}` | Quitter un lobby (joueur authentifié) |
+| POST | `/lobbies/{lobbyId}/game` | Lancer la partie du lobby (hôte authentifié) |
 
 ## Format des erreurs
 
@@ -238,6 +239,61 @@ membre part, le lobby passe à `CLOSED`.
 | Lobby inexistant | `404` | `LOBBY_NOT_FOUND` |
 | Joueur qui n'est pas membre du lobby | `404` | `PLAYER_NOT_IN_LOBBY` |
 | Partie déjà commencée | `409` | `GAME_ALREADY_STARTED` |
+
+## Lancer la partie
+
+`POST /lobbies/{lobbyId}/game` lance la partie du lobby. Aucun corps de requête :
+l'hôte est identifié par le contexte d'authentification.
+
+Règles :
+
+- seul l'hôte du lobby peut lancer la partie ;
+- le lobby doit compter de 2 à 4 joueurs, et chaque membre doit avoir
+  sélectionné un héros ;
+- la partie regroupe exactement les héros sélectionnés, un par joueur, chacun
+  pour soi : il n'y a pas d'équipes ;
+- chaque héros commence la partie avec tous ses points de vie ;
+- un lobby ne lance qu'une seule partie. Après le lancement, plus personne ne
+  peut rejoindre le lobby, le quitter ou y changer de héros.
+
+Réponse `201 Created`, avec l'URL de la partie dans l'en-tête `Location`
+(`/games/g-1`). Les identifiants de parties suivent le format `g-<numéro>`.
+
+```json
+{
+  "id": "g-1",
+  "lobbyId": "e31b7953-827c-4859-9224-7f2b16a5da59",
+  "status": "IN_PROGRESS",
+  "participants": [
+    {
+      "playerId": "8feadfd3-8280-4d70-8770-fc28c6641c22",
+      "heroId": "a2e0c815-d460-4a3f-84f9-a815fb503d66",
+      "heroName": "Thorin",
+      "currentHitPoints": 15,
+      "maxHitPoints": 15
+    },
+    {
+      "playerId": "a8bf2f4e-7551-4fb4-bddf-0ee2d921d101",
+      "heroId": "555d31fe-6852-430b-9d6c-eccbbc83f618",
+      "heroName": "Eldrin",
+      "currentHitPoints": 8,
+      "maxHitPoints": 8
+    }
+  ]
+}
+```
+
+| Situation | Statut HTTP | Code d'erreur |
+|---|---|---|
+| Identité authentifiée absente ou inexploitable | `401` | `AUTHENTICATION_REQUIRED` |
+| Le joueur n'est pas l'hôte | `403` | `NOT_HOST` |
+| Lobby inexistant | `404` | `LOBBY_NOT_FOUND` |
+| Un seul joueur dans le lobby | `409` | `NOT_ENOUGH_PLAYERS` |
+| Un membre n'a pas sélectionné de héros | `409` | `PLAYERS_NOT_READY` |
+| Partie déjà lancée | `409` | `GAME_ALREADY_STARTED` |
+
+La consultation d'une partie (`GET /games/{id}`) n'est pas encore disponible :
+l'URL renvoyée dans `Location` répond `404` tant qu'elle n'est pas implémentée.
 
 ## Raccordement à l'authentification
 

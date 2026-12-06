@@ -1,5 +1,7 @@
 package hero.application;
 
+import java.util.List;
+
 public record HeroOutput(
         String id,
         String name,
@@ -9,5 +11,8 @@ public record HeroOutput(
         int currentHitPoints,
         int maxHitPoints,
         int currentMana,
-        int maxMana) {
+        int maxMana,
+        String weaponId,
+        String armorId,
+        List<String> inventory) {
 }

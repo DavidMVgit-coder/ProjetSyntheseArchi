@@ -14,10 +14,13 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.SecurityContext;
+import jakarta.ws.rs.core.UriInfo;
 import lobby.application.createLobby.CreateLobbyUseCase;
 import lobby.application.leaveLobby.LeaveLobbyUseCase;
 import lobby.application.selectHero.SelectHeroUseCase;
+import lobby.application.startGame.StartGameUseCase;
 
+import java.net.URI;
 import java.util.UUID;
 
 @Path("/lobbies")
@@ -27,13 +30,15 @@ public class LobbyResource {
     private final CreateLobbyUseCase createLobbyUseCase;
     private final LeaveLobbyUseCase leaveLobbyUseCase;
     private final SelectHeroUseCase selectHeroUseCase;
+    private final StartGameUseCase startGameUseCase;
 
     @Inject
     public LobbyResource(CreateLobbyUseCase createLobbyUseCase, LeaveLobbyUseCase leaveLobbyUseCase,
-            SelectHeroUseCase selectHeroUseCase) {
+            SelectHeroUseCase selectHeroUseCase, StartGameUseCase startGameUseCase) {
         this.createLobbyUseCase = createLobbyUseCase;
         this.leaveLobbyUseCase = leaveLobbyUseCase;
         this.selectHeroUseCase = selectHeroUseCase;
+        this.startGameUseCase = startGameUseCase;
     }
 
     @POST
@@ -67,5 +72,17 @@ public class LobbyResource {
 
         return SelectHeroResponse.from(
                 selectHeroUseCase.execute(lobbyId, playerId, request.heroId(), authenticatedPlayerId));
+    }
+
+    @POST
+    @Path("/{lobbyId}/game")
+    public Response startGame(@PathParam("lobbyId") UUID lobbyId,
+            @Context SecurityContext securityContext,
+            @Context UriInfo uriInfo) {
+        UUID authenticatedPlayerId = AuthenticatedPlayer.idFrom(securityContext);
+        StartedGameResponse response = StartedGameResponse.from(
+                startGameUseCase.execute(lobbyId, authenticatedPlayerId));
+        URI location = uriInfo.getBaseUriBuilder().path("games").path(response.id()).build();
+        return Response.created(location).entity(response).build();
     }
 }

@@ -1,13 +1,17 @@
 package hero.domain;
 
+import java.util.Objects;
+
 public final class HealthPoints {
+
+    public static final int MIN_MAXIMUM = 1;
 
     private final int maximum;
     private final int current;
 
     public HealthPoints(int maximum) {
-        if (maximum < 1) {
-            throw new IllegalArgumentException("Le maximum de PV doit être d'au moins 1.");
+        if (maximum < MIN_MAXIMUM) {
+            throw new IllegalArgumentException("Le maximum de PV doit être d'au moins " + MIN_MAXIMUM + ".");
         }
 
         this.maximum = maximum;
@@ -66,7 +70,7 @@ public final class HealthPoints {
 
     @Override
     public int hashCode() {
-        return 31 * maximum + current;
+        return Objects.hash(maximum, current);
     }
 
     @Override

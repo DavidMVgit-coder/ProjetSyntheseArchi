@@ -1,6 +1,9 @@
 package api;
 
 import api.error.ApiExceptionHandler;
+import game.application.createGame.CreateGameUseCase;
+import game.infrastructure.HeroModuleStatsProvider;
+import game.infrastructure.InMemoryGameRepository;
 import hero.api.HeroResource;
 import hero.application.createHero.CreateHeroUseCase;
 import hero.application.equipHero.EquipHeroUseCase;
@@ -15,6 +18,8 @@ import lobby.application.port.ActiveGames;
 import lobby.application.port.HeroCatalog;
 import lobby.application.port.LobbyRepository;
 import lobby.application.selectHero.SelectHeroUseCase;
+import lobby.application.startGame.StartGameUseCase;
+import lobby.infrastructure.GameModuleLauncher;
 import lobby.infrastructure.InMemoryActiveGames;
 import lobby.infrastructure.InMemoryHeroCatalog;
 import lobby.infrastructure.InMemoryLobbyRepository;
@@ -41,8 +46,15 @@ public class ApiConfiguration extends ResourceConfig {
     }
 
     public ApiConfiguration(HeroRepository repository, HeroCatalog heroCatalog, ActiveGames activeGames) {
+        this(repository, heroCatalog, activeGames, new InMemoryLobbyRepository());
+    }
+
+    public ApiConfiguration(HeroRepository repository, HeroCatalog heroCatalog, ActiveGames activeGames,
+            LobbyRepository lobbyRepository) {
         property(ServerProperties.WADL_FEATURE_DISABLE, true);
-        LobbyRepository lobbyRepository = new InMemoryLobbyRepository();
+        GetHeroUseCase getHeroUseCase = new GetHeroUseCase(repository);
+        CreateGameUseCase createGameUseCase = new CreateGameUseCase(
+                new InMemoryGameRepository(), new HeroModuleStatsProvider(getHeroUseCase));
         PlayerRepository playerRepository = new InMemoryPlayerRepository();
         PasswordHasher passwordHasher = new Argon2PasswordHasher();
 
@@ -51,10 +63,12 @@ public class ApiConfiguration extends ResourceConfig {
             protected void configure() {
                 bind(new CreateHeroUseCase(repository)).to(CreateHeroUseCase.class);
                 bind(new EquipHeroUseCase(repository, new InMemoryEquipmentCatalog())).to(EquipHeroUseCase.class);
-                bind(new GetHeroUseCase(repository)).to(GetHeroUseCase.class);
+                bind(getHeroUseCase).to(GetHeroUseCase.class);
                 bind(new CreateLobbyUseCase(lobbyRepository)).to(CreateLobbyUseCase.class);
                 bind(new LeaveLobbyUseCase(lobbyRepository)).to(LeaveLobbyUseCase.class);
                 bind(new SelectHeroUseCase(lobbyRepository, heroCatalog, activeGames)).to(SelectHeroUseCase.class);
+                bind(new StartGameUseCase(lobbyRepository, new GameModuleLauncher(createGameUseCase)))
+                        .to(StartGameUseCase.class);
                 bind(new CreatePlayerUseCase(playerRepository, passwordHasher)).to(CreatePlayerUseCase.class);
                 bind(new GetPlayerProfileUseCase(playerRepository)).to(GetPlayerProfileUseCase.class);
             }

@@ -11,6 +11,8 @@ import java.util.UUID;
 
 public class Hero {
 
+    private static final int MIN_HP_GAIN_PER_LEVEL = 1;
+    private static final int LEVEL_UP_BASE_HP_DIVISOR = 2;
     private static final int INVENTORY_CAPACITY = 10;
 
     private final UUID heroId;
@@ -80,7 +82,8 @@ public class Hero {
     private int calculateHpGainPerLevel() {
         int constitutionModifier = characteristics.getModifier(Characteristic.CONSTITUTION);
 
-        return Math.max(1, (heroClass.getBaseHp() / 2) + constitutionModifier);
+        return Math.max(MIN_HP_GAIN_PER_LEVEL,
+                (heroClass.getBaseHp() / LEVEL_UP_BASE_HP_DIVISOR) + constitutionModifier);
     }
 
     public boolean isOwnedBy(UUID playerId) {

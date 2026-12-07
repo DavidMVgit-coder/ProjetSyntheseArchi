@@ -11,6 +11,8 @@ import hero.application.getHero.GetHeroUseCase;
 import hero.application.port.HeroRepository;
 import hero.infrastructure.InMemoryEquipmentCatalog;
 import hero.infrastructure.InMemoryHeroRepository;
+import item.api.HeroInventoryResource;
+import item.application.addItemToInventory.AddItemToInventoryUseCase;
 import lobby.api.LobbyResource;
 import lobby.application.createLobby.CreateLobbyUseCase;
 import lobby.application.leaveLobby.LeaveLobbyUseCase;
@@ -64,6 +66,7 @@ public class ApiConfiguration extends ResourceConfig {
                 bind(new CreateHeroUseCase(repository)).to(CreateHeroUseCase.class);
                 bind(new EquipHeroUseCase(repository, new InMemoryEquipmentCatalog())).to(EquipHeroUseCase.class);
                 bind(getHeroUseCase).to(GetHeroUseCase.class);
+                bind(new AddItemToInventoryUseCase(repository)).to(AddItemToInventoryUseCase.class);
                 bind(new CreateLobbyUseCase(lobbyRepository)).to(CreateLobbyUseCase.class);
                 bind(new LeaveLobbyUseCase(lobbyRepository)).to(LeaveLobbyUseCase.class);
                 bind(new SelectHeroUseCase(lobbyRepository, heroCatalog, activeGames)).to(SelectHeroUseCase.class);
@@ -75,6 +78,7 @@ public class ApiConfiguration extends ResourceConfig {
         });
 
         register(HeroResource.class);
+        register(HeroInventoryResource.class);
         register(LobbyResource.class);
         register(PlayerResource.class);
         register(ApiExceptionHandler.class);

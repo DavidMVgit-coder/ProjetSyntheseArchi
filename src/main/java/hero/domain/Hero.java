@@ -1,6 +1,7 @@
 package hero.domain;
 
 import hero.domain.exception.EquipmentNotAllowedException;
+import hero.domain.exception.HeroInventoryFullException;
 import hero.domain.exception.ItemNotInInventoryException;
 
 import java.util.ArrayList;
@@ -24,7 +25,7 @@ public class Hero {
     private HealthPoints healthPoints;
     private ManaPoints manaPoints;
     private Progression progression;
-    private final List<String> inventory = new ArrayList<>();
+    private final List<InventoryEntry> inventory = new ArrayList<>();
     private String weaponId;
     private String armorId;
 
@@ -92,10 +93,19 @@ public class Hero {
 
     public void addToInventory(String equipmentId) {
         Objects.requireNonNull(equipmentId, "L'identifiant de l'équipement est obligatoire.");
+        addInventoryEntry(new InventoryEntry(equipmentId, true));
+    }
+
+    public void addItemToInventory(String itemName) {
+        Objects.requireNonNull(itemName, "Le nom de l'objet est obligatoire.");
+        addInventoryEntry(new InventoryEntry(itemName, false));
+    }
+
+    private synchronized void addInventoryEntry(InventoryEntry entry) {
         if (inventory.size() >= INVENTORY_CAPACITY) {
-            throw new IllegalStateException("L'inventaire est plein.");
+            throw new HeroInventoryFullException();
         }
-        inventory.add(equipmentId);
+        inventory.add(entry);
     }
 
     public void equipWeapon(Equipment equipment) {
@@ -108,10 +118,10 @@ public class Hero {
         armorId = equipment.id();
     }
 
-    private void checkCanEquip(Equipment equipment, EquipmentType expectedType) {
+    private synchronized void checkCanEquip(Equipment equipment, EquipmentType expectedType) {
         Objects.requireNonNull(equipment, "L'équipement est obligatoire.");
 
-        if (!inventory.contains(equipment.id())) {
+        if (!inventory.contains(new InventoryEntry(equipment.id(), true))) {
             throw new ItemNotInInventoryException(equipment.id());
         }
 
@@ -137,8 +147,8 @@ public class Hero {
         return 10 + dexterityModifier;
     }
 
-    public List<String> getInventory() {
-        return List.copyOf(inventory);
+    public synchronized List<String> getInventory() {
+        return inventory.stream().map(InventoryEntry::value).toList();
     }
 
     public Optional<String> getWeaponId() {
@@ -189,5 +199,8 @@ public class Hero {
     public String toString() {
         return name + " (Niveau " + progression.getLevel() + " " + heroClass + " " + species + ") — "
                 + healthPoints + ", " + manaPoints;
+    }
+
+    private record InventoryEntry(String value, boolean equipment) {
     }
 }

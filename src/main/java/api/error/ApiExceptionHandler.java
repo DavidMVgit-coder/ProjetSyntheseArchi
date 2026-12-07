@@ -7,6 +7,9 @@ import hero.application.getHero.HeroNotFoundException;
 import hero.application.getHero.InvalidHeroIdException;
 import hero.domain.exception.DomainException;
 import hero.domain.exception.HeroAlreadyExistsException;
+import hero.domain.exception.HeroInventoryFullException;
+import item.application.addItemToInventory.AddItemToInventoryUseCase.InvalidItemNameException;
+import item.domain.exception.InventoryFullException;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotAuthorizedException;
 import hero.application.HeroAccessDeniedException;
@@ -150,8 +153,12 @@ public class ApiExceptionHandler implements ExceptionMapper<Exception> {
         if (exception instanceof HeroNotFoundException) {
             return error(Response.Status.NOT_FOUND, "HERO_NOT_FOUND", exception.getMessage());
         }
+        if (exception instanceof HeroInventoryFullException || exception instanceof InventoryFullException) {
+            return error(Response.Status.CONFLICT, "INVENTORY_FULL", "L'inventaire du héros est plein.");
+        }
         if (exception instanceof DomainException
                 || exception instanceof InvalidHeroInputException
+                || exception instanceof InvalidItemNameException
                 || exception instanceof InvalidHeroIdException) {
             return error(Response.Status.BAD_REQUEST, "INVALID_REQUEST", exception.getMessage());
         }

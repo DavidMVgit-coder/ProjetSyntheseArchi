@@ -80,6 +80,22 @@ class HeroApiHttpTest {
     }
 
     @Test
+    void readsAnAddedItemInTheHeroInventory() throws Exception {
+        HttpResponse<String> created = post(validHero("Sora"));
+        assertEquals(201, created.statusCode(), created.body());
+        URI heroLocation = URI.create(created.headers().firstValue("Location").orElseThrow());
+
+        HttpResponse<String> added = send(HttpRequest.newBuilder(URI.create(heroLocation + "/inventory"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"name\":\"  Potion de soin  \"}")).build());
+        assertEquals(204, added.statusCode(), added.body());
+
+        HttpResponse<String> fetched = send(HttpRequest.newBuilder(heroLocation).GET().build());
+        assertEquals(200, fetched.statusCode(), fetched.body());
+        assertEquals(JSON.createArrayNode().add("Potion de soin"), JSON.readTree(fetched.body()).path("inventory"));
+    }
+
+    @Test
     void rejectsDuplicateHeroNames() throws Exception {
         assertEquals(201, post(validHero("Luna")).statusCode());
         assertError(post(validHero("Luna")), 409, "HERO_ALREADY_EXISTS", "/heroes");

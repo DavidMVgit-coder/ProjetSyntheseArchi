@@ -3,8 +3,7 @@ package item.application.addItemToInventory;
 import hero.application.getHero.HeroNotFoundException;
 import hero.application.getHero.InvalidHeroIdException;
 import hero.application.port.HeroRepository;
-import item.application.port.InventoryRepository;
-import item.domain.Item;
+import hero.domain.Hero;
 
 import java.util.Objects;
 import java.util.UUID;
@@ -12,11 +11,9 @@ import java.util.UUID;
 public final class AddItemToInventoryUseCase {
 
     private final HeroRepository heroRepository;
-    private final InventoryRepository inventoryRepository;
 
-    public AddItemToInventoryUseCase(HeroRepository heroRepository, InventoryRepository inventoryRepository) {
+    public AddItemToInventoryUseCase(HeroRepository heroRepository) {
         this.heroRepository = Objects.requireNonNull(heroRepository);
-        this.inventoryRepository = Objects.requireNonNull(inventoryRepository);
     }
 
     public void execute(String heroId, String itemName) {
@@ -25,8 +22,9 @@ public final class AddItemToInventoryUseCase {
             throw new InvalidItemNameException();
         }
 
-        heroRepository.fetchById(id).orElseThrow(() -> new HeroNotFoundException(heroId));
-        inventoryRepository.getOrCreate(id).addItem(new Item(itemName.strip()));
+        Hero hero = heroRepository.fetchById(id).orElseThrow(() -> new HeroNotFoundException(heroId));
+        hero.addItemToInventory(itemName.strip());
+        heroRepository.save(hero);
     }
 
     private UUID parseHeroId(String heroId) {

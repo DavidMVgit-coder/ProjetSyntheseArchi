@@ -13,7 +13,6 @@ import hero.infrastructure.InMemoryEquipmentCatalog;
 import hero.infrastructure.InMemoryHeroRepository;
 import item.api.HeroInventoryResource;
 import item.application.addItemToInventory.AddItemToInventoryUseCase;
-import item.infrastructure.InMemoryInventoryRepository;
 import lobby.api.LobbyResource;
 import lobby.application.createLobby.CreateLobbyUseCase;
 import lobby.application.leaveLobby.LeaveLobbyUseCase;
@@ -55,7 +54,6 @@ public class ApiConfiguration extends ResourceConfig {
     public ApiConfiguration(HeroRepository repository, HeroCatalog heroCatalog, ActiveGames activeGames,
             LobbyRepository lobbyRepository) {
         property(ServerProperties.WADL_FEATURE_DISABLE, true);
-        InMemoryInventoryRepository inventoryRepository = new InMemoryInventoryRepository();
         GetHeroUseCase getHeroUseCase = new GetHeroUseCase(repository);
         CreateGameUseCase createGameUseCase = new CreateGameUseCase(
                 new InMemoryGameRepository(), new HeroModuleStatsProvider(getHeroUseCase));
@@ -68,7 +66,7 @@ public class ApiConfiguration extends ResourceConfig {
                 bind(new CreateHeroUseCase(repository)).to(CreateHeroUseCase.class);
                 bind(new EquipHeroUseCase(repository, new InMemoryEquipmentCatalog())).to(EquipHeroUseCase.class);
                 bind(getHeroUseCase).to(GetHeroUseCase.class);
-                bind(new AddItemToInventoryUseCase(repository, inventoryRepository)).to(AddItemToInventoryUseCase.class);
+                bind(new AddItemToInventoryUseCase(repository)).to(AddItemToInventoryUseCase.class);
                 bind(new CreateLobbyUseCase(lobbyRepository)).to(CreateLobbyUseCase.class);
                 bind(new LeaveLobbyUseCase(lobbyRepository)).to(LeaveLobbyUseCase.class);
                 bind(new SelectHeroUseCase(lobbyRepository, heroCatalog, activeGames)).to(SelectHeroUseCase.class);

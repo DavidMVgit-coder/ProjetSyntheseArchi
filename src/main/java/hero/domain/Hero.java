@@ -99,7 +99,7 @@ public class Hero {
         inventory.add(equipmentId);
     }
 
-    public int useItem(Equipment item, Dice dice) {
+    public synchronized int useItem(Equipment item, Dice dice) {
         Objects.requireNonNull(item, "L'équipement est obligatoire.");
         Objects.requireNonNull(dice, "Les dés sont obligatoires.");
 

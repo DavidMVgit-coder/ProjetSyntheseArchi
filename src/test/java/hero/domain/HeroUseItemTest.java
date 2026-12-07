@@ -9,6 +9,8 @@ import java.util.EnumMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -92,6 +94,26 @@ class HeroUseItemTest {
         warrior.useItem(POTION, dice(2, 2));
 
         assertEquals(List.of("dagger", "healing-potion"), warrior.getInventory());
+    }
+
+    @Test
+    void aSinglePotionCannotBeDrunkTwiceBySimultaneousRequests() {
+        Hero warrior = warrior();
+        warrior.addToInventory("healing-potion");
+        warrior.takeDamage(11);
+        AtomicInteger drunk = new AtomicInteger();
+
+        IntStream.range(0, 200).parallel().forEach(i -> {
+            try {
+                warrior.useItem(POTION, sides -> 1);
+                drunk.incrementAndGet();
+            } catch (ItemNotInInventoryException alreadyDrunk) {
+                // une autre requête a déjà bu la potion
+            }
+        });
+
+        assertEquals(1, drunk.get());
+        assertEquals(5, warrior.getHealthPoints().getCurrent());
     }
 
     @Test

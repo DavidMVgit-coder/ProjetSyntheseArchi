@@ -11,8 +11,10 @@ import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotAuthorizedException;
 import hero.application.HeroAccessDeniedException;
 import hero.application.equipHero.EquipmentNotFoundException;
+import hero.application.useItem.HeroOutOfCombatException;
 import hero.domain.exception.EquipmentNotAllowedException;
 import hero.domain.exception.ItemNotInInventoryException;
+import hero.domain.exception.ItemNotUsableException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
@@ -83,6 +85,12 @@ public class ApiExceptionHandler implements ExceptionMapper<Exception> {
         }
         if (exception instanceof ItemNotInInventoryException) {
             return error(Response.Status.CONFLICT, "ITEM_NOT_IN_INVENTORY", exception.getMessage());
+        }
+        if (exception instanceof HeroOutOfCombatException) {
+            return error(Response.Status.CONFLICT, "HERO_OUT_OF_COMBAT", exception.getMessage());
+        }
+        if (exception instanceof ItemNotUsableException) {
+            return error(UNPROCESSABLE_ENTITY, "ITEM_NOT_USABLE", exception.getMessage());
         }
         if (exception instanceof EquipmentNotAllowedException) {
             return error(UNPROCESSABLE_ENTITY, "EQUIPMENT_NOT_ALLOWED", exception.getMessage());

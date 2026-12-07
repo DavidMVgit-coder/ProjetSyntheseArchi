@@ -45,6 +45,7 @@ projet et pour le lancement des tâches Maven.
 |---|---|---|
 | POST | `/heroes` | Créer un nouveau héros |
 | GET | `/heroes/{id}` | Consulter un héros à partir de son identifiant |
+| POST | `/heroes/{heroId}/item-uses` | Boire une potion de soin (joueur authentifié) |
 | POST | `/players` | Créer un compte joueur |
 | GET | `/players/{playerId}` | Consulter son propre profil (joueur authentifié) |
 | POST | `/lobbies` | Créer un lobby (joueur authentifié) |
@@ -144,6 +145,45 @@ GET /heroes/550e8400-e29b-41d4-a716-446655440000
 |---|---|---|
 | Identifiant qui n'est pas un UUID | `400` | `INVALID_REQUEST` |
 | Aucun héros avec cet identifiant | `404` | `HERO_NOT_FOUND` |
+
+## Utiliser une potion de soin
+
+`POST /heroes/{heroId}/item-uses` fait boire au héros une potion de son
+inventaire. L'identité du joueur vient du contexte d'authentification.
+
+```json
+{ "equipmentId": "healing-potion" }
+```
+
+Réponse `200 OK`, avec le nombre de points de vie réellement récupérés :
+
+```json
+{
+  "equipmentId": "healing-potion",
+  "healed": 6,
+  "hitPoints": { "current": 13, "max": 15 }
+}
+```
+
+Règles :
+
+- la potion rend 2d4 + 2 points de vie, soit de 4 à 10 ;
+- le soin ne dépasse jamais le maximum de points de vie : le surplus est perdu ;
+- la potion disparaît de l'inventaire après usage, même si une partie du soin est perdue ;
+- un héros encore debout peut boire une potion à tout moment, même pendant une partie ;
+- un héros éliminé d'une partie en cours ne peut pas boire de potion avant la fin de la partie ;
+- une arme ou une armure ne s'utilise pas.
+
+| Situation | Statut HTTP | Code d'erreur |
+|---|---|---|
+| Équipement absent de la requête | `400` | `INVALID_REQUEST` |
+| Identité authentifiée absente ou inexploitable | `401` | `AUTHENTICATION_REQUIRED` |
+| Héros d'un autre joueur | `403` | `FORBIDDEN` |
+| Héros inexistant | `404` | `HERO_NOT_FOUND` |
+| Équipement absent du catalogue | `404` | `EQUIPMENT_NOT_FOUND` |
+| Héros éliminé d'une partie en cours | `409` | `HERO_OUT_OF_COMBAT` |
+| Le héros ne possède pas cet équipement | `409` | `ITEM_NOT_IN_INVENTORY` |
+| L'équipement ne s'utilise pas (arme, armure) | `422` | `ITEM_NOT_USABLE` |
 
 # Joueurs
 
@@ -324,7 +364,7 @@ l'URL renvoyée dans `Location` répond `404` tant qu'elle n'est pas implément�
 
 ## Raccordement à l'authentification
 
-Les routes des lobbies et `GET /players/{playerId}` exigent une identité vérifiée. Un filtre Jersey devra
+Les routes des lobbies, `POST /heroes/{heroId}/item-uses` et `GET /players/{playerId}` exigent une identité vérifiée. Un filtre Jersey devra
 valider le jeton de connexion puis installer un `SecurityContext` dont
 `getUserPrincipal().getName()` contient l'UUID du joueur connecté. Fournir un
 `playerId` dans le JSON ou dans un en-tête ne suffit pas à s'authentifier.

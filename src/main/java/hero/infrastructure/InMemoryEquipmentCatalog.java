@@ -26,4 +26,9 @@ public class InMemoryEquipmentCatalog implements EquipmentCatalog {
                 .filter(equipment -> equipment.id().equals(equipmentId))
                 .findFirst();
     }
+
+    @Override
+    public List<Equipment> findAll() {
+        return EQUIPMENT;
+    }
 }

@@ -3,6 +3,7 @@ package hero.domain;
 import hero.domain.exception.EquipmentNotAllowedException;
 import hero.domain.exception.HeroInventoryFullException;
 import hero.domain.exception.ItemNotInInventoryException;
+import hero.domain.exception.ItemNotUsableException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -106,6 +107,25 @@ public class Hero {
             throw new HeroInventoryFullException();
         }
         inventory.add(entry);
+    }
+
+    public synchronized int useItem(Equipment item, Dice dice) {
+        Objects.requireNonNull(item, "L'équipement est obligatoire.");
+        Objects.requireNonNull(dice, "Les dés sont obligatoires.");
+
+        InventoryEntry entry = new InventoryEntry(item.id(), true);
+        if (!inventory.contains(entry)) {
+            throw new ItemNotInInventoryException(item.id());
+        }
+        if (item.type() != EquipmentType.POTION) {
+            throw new ItemNotUsableException(item.id());
+        }
+
+        int before = healthPoints.getCurrent();
+        healthPoints = healthPoints.heal(HealingPotion.rollHealing(dice));
+        inventory.remove(entry);
+
+        return healthPoints.getCurrent() - before;
     }
 
     public void equipWeapon(Equipment equipment) {

@@ -5,8 +5,10 @@ import game.domain.Game;
 import game.domain.GameId;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 public class InMemoryGameRepository implements GameRepository {
@@ -30,5 +32,13 @@ public class InMemoryGameRepository implements GameRepository {
     @Override
     public synchronized Optional<Game> findById(GameId id) {
         return Optional.ofNullable(games.get(id));
+    }
+
+    @Override
+    public synchronized List<Game> findByHeroId(UUID heroId) {
+        return games.values().stream()
+                .filter(game -> game.getParticipants().stream()
+                        .anyMatch(participant -> participant.getHeroId().equals(heroId)))
+                .toList();
     }
 }

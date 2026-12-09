@@ -4,6 +4,7 @@ import hero.application.HeroOutput;
 import hero.application.createHero.CreateHeroUseCase;
 import hero.application.equipHero.EquipHeroUseCase;
 import hero.application.getHero.GetHeroUseCase;
+import hero.application.useItem.UseItemUseCase;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
@@ -30,15 +31,17 @@ public class HeroResource {
     private final CreateHeroUseCase createHeroUseCase;
     private final GetHeroUseCase getHeroUseCase;
     private final EquipHeroUseCase equipHeroUseCase;
+    private final UseItemUseCase useItemUseCase;
     private final CreateHeroRequestMapper requestMapper;
     private final HeroResponseMapper responseMapper;
 
     @Inject
     public HeroResource(CreateHeroUseCase createHeroUseCase, GetHeroUseCase getHeroUseCase,
-            EquipHeroUseCase equipHeroUseCase) {
+            EquipHeroUseCase equipHeroUseCase, UseItemUseCase useItemUseCase) {
         this.createHeroUseCase = createHeroUseCase;
         this.getHeroUseCase = getHeroUseCase;
         this.equipHeroUseCase = equipHeroUseCase;
+        this.useItemUseCase = useItemUseCase;
         this.requestMapper = new CreateHeroRequestMapper();
         this.responseMapper = new HeroResponseMapper();
     }
@@ -67,7 +70,7 @@ public class HeroResource {
     public HeroResponse equipWeapon(@PathParam("id") UUID heroId, EquipRequest request,
             @Context SecurityContext securityContext) {
         UUID playerId = authenticatedPlayerId(securityContext);
-        String equipmentId = requiredEquipmentId(request);
+        String equipmentId = requiredEquipmentId(request == null ? null : request.equipmentId());
         return responseMapper.toResponse(equipHeroUseCase.equipWeapon(heroId, equipmentId, playerId));
     }
 
@@ -77,15 +80,25 @@ public class HeroResource {
     public HeroResponse equipArmor(@PathParam("id") UUID heroId, EquipRequest request,
             @Context SecurityContext securityContext) {
         UUID playerId = authenticatedPlayerId(securityContext);
-        String equipmentId = requiredEquipmentId(request);
+        String equipmentId = requiredEquipmentId(request == null ? null : request.equipmentId());
         return responseMapper.toResponse(equipHeroUseCase.equipArmor(heroId, equipmentId, playerId));
     }
 
-    private String requiredEquipmentId(EquipRequest request) {
-        if (request == null || request.equipmentId() == null || request.equipmentId().isBlank()) {
+    @POST
+    @Path("/{id}/item-uses")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public UseItemResponse useItem(@PathParam("id") UUID heroId, UseItemRequest request,
+            @Context SecurityContext securityContext) {
+        UUID playerId = authenticatedPlayerId(securityContext);
+        String equipmentId = requiredEquipmentId(request == null ? null : request.equipmentId());
+        return UseItemResponse.from(useItemUseCase.execute(heroId, equipmentId, playerId));
+    }
+
+    private String requiredEquipmentId(String equipmentId) {
+        if (equipmentId == null || equipmentId.isBlank()) {
             throw new BadRequestException("Le champ equipmentId est obligatoire.");
         }
-        return request.equipmentId();
+        return equipmentId;
     }
 
     private UUID authenticatedPlayerId(SecurityContext securityContext) {

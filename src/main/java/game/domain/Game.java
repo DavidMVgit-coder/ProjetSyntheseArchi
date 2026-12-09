@@ -44,6 +44,12 @@ public final class Game {
         }
     }
 
+    public boolean isEliminated(UUID heroId) {
+        return status == GameStatus.IN_PROGRESS
+                && participants.stream()
+                        .anyMatch(participant -> participant.getHeroId().equals(heroId) && participant.isEliminated());
+    }
+
     public GameId getId() {
         return id;
     }

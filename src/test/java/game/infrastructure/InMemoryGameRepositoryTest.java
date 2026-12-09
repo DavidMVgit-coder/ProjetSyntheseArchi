@@ -56,6 +56,18 @@ class InMemoryGameRepositoryTest {
         assertThrows(IllegalStateException.class, () -> repository.create(game));
     }
 
+    @Test
+    void findsTheGamesOfAHero() {
+        InMemoryGameRepository repository = new InMemoryGameRepository();
+        Game game = game(repository.nextId());
+        repository.create(game);
+        repository.create(game(repository.nextId()));
+        UUID heroId = game.getParticipants().get(0).getHeroId();
+
+        assertEquals(List.of(game), repository.findByHeroId(heroId));
+        assertTrue(repository.findByHeroId(UUID.randomUUID()).isEmpty());
+    }
+
     private static Game game(GameId id) {
         return new Game(id, UUID.randomUUID(), List.of(
                 Participant.withFullHealth(UUID.randomUUID(), UUID.randomUUID(), "Aria", 11),

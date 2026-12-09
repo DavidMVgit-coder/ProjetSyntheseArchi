@@ -1,8 +1,8 @@
 package hero.domain.exception;
 
-public final class HeroInventoryFullException extends IllegalStateException {
+public class HeroInventoryFullException extends RuntimeException {
 
     public HeroInventoryFullException() {
-        super("L'inventaire est plein.");
+        super("L'inventaire du héros est plein.");
     }
 }

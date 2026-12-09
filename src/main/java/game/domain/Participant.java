@@ -34,6 +34,10 @@ public final class Participant {
         return new Participant(playerId, heroId, heroName, maxHitPoints, maxHitPoints);
     }
 
+    public boolean isEliminated() {
+        return currentHitPoints == 0;
+    }
+
     public UUID getPlayerId() {
         return playerId;
     }

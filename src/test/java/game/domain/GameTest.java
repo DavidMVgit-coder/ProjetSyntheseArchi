@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class GameTest {
@@ -28,6 +29,22 @@ class GameTest {
         for (Participant participant : game.getParticipants()) {
             assertEquals(participant.getMaxHitPoints(), participant.getCurrentHitPoints());
         }
+    }
+
+    @Test
+    void aParticipantAtFullHealthIsNotEliminated() {
+        List<Participant> participants = participants(2);
+        Game game = new Game(ID, LOBBY, participants);
+
+        assertFalse(participants.get(0).isEliminated());
+        assertFalse(game.isEliminated(participants.get(0).getHeroId()));
+    }
+
+    @Test
+    void aHeroWhoDoesNotParticipateIsNotEliminated() {
+        Game game = new Game(ID, LOBBY, participants(2));
+
+        assertFalse(game.isEliminated(UUID.randomUUID()));
     }
 
     @Test

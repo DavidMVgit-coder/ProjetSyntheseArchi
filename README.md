@@ -46,6 +46,7 @@ projet et pour le lancement des tâches Maven.
 | POST | `/heroes` | Créer un nouveau héros |
 | GET | `/heroes/{id}` | Consulter un héros à partir de son identifiant |
 | POST | `/heroes/{heroId}/item-uses` | Boire une potion de soin (joueur authentifié) |
+| GET | `/equipment` | Consulter la liste des équipements disponibles |
 | POST | `/players` | Créer un compte joueur |
 | GET | `/players/{playerId}` | Consulter son propre profil (joueur authentifié) |
 | POST | `/lobbies` | Créer un lobby (joueur authentifié) |
@@ -184,6 +185,20 @@ Règles :
 | Héros éliminé d'une partie en cours | `409` | `HERO_OUT_OF_COMBAT` |
 | Le héros ne possède pas cet équipement | `409` | `ITEM_NOT_IN_INVENTORY` |
 | L'équipement ne s'utilise pas (arme, armure) | `422` | `ITEM_NOT_USABLE` |
+
+# Équipements
+
+`GET /equipment` renvoie le catalogue des équipements disponibles sous forme de tableau JSON avec le statut `200 OK`.
+
+Extrait d'une réponse
+
+```json
+[
+  { "id": "dagger", "name": "Dague", "type": "WEAPON" }
+]
+```
+
+Le champ `id` correspond à l'identifiant utilisé pour équiper ou utiliser un objet. Le champ `type` vaut `WEAPON`, `ARMOR` ou `POTION`. Un catalogue vide donne `200 OK` avec `[]`.
 
 # Joueurs
 

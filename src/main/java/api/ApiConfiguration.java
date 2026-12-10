@@ -6,10 +6,12 @@ import game.application.createGame.CreateGameUseCase;
 import game.application.port.GameRepository;
 import game.infrastructure.HeroModuleStatsProvider;
 import game.infrastructure.InMemoryGameRepository;
+import hero.api.EquipmentResource;
 import hero.api.HeroResource;
 import hero.application.createHero.CreateHeroUseCase;
 import hero.application.equipHero.EquipHeroUseCase;
 import hero.application.getHero.GetHeroUseCase;
+import hero.application.listEquipment.ListEquipmentUseCase;
 import hero.application.port.CombatStatus;
 import hero.application.port.HeroRepository;
 import hero.application.useItem.UseItemUseCase;
@@ -83,6 +85,7 @@ public class ApiConfiguration extends ResourceConfig {
             protected void configure() {
                 bind(new CreateHeroUseCase(repository)).to(CreateHeroUseCase.class);
                 bind(new EquipHeroUseCase(repository, equipmentCatalog)).to(EquipHeroUseCase.class);
+                bind(new ListEquipmentUseCase(equipmentCatalog)).to(ListEquipmentUseCase.class);
                 bind(new UseItemUseCase(repository, equipmentCatalog, combatStatus, new RandomDice()))
                         .to(UseItemUseCase.class);
                 bind(getHeroUseCase).to(GetHeroUseCase.class);
@@ -97,6 +100,7 @@ public class ApiConfiguration extends ResourceConfig {
             }
         });
 
+        register(EquipmentResource.class);
         register(HeroResource.class);
         register(HeroInventoryResource.class);
         register(LobbyResource.class);

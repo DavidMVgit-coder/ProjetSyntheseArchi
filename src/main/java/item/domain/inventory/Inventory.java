@@ -10,7 +10,7 @@ public class Inventory {
     private static final int MAX_CAPACITY = 10;
     private final List<InventoryItem> items = new ArrayList<>();
 
-    public void addItem(InventoryItem item) {
+    public synchronized void addItem(InventoryItem item) {
         Objects.requireNonNull(item, "L'objet est requis.");
         if (items.size() >= MAX_CAPACITY) {
             throw new InventoryFullException(MAX_CAPACITY);
@@ -18,15 +18,15 @@ public class Inventory {
         items.add(item);
     }
 
-    public boolean removeItem(InventoryItem item) {
+    public synchronized boolean removeItem(InventoryItem item) {
         return items.remove(item);
     }
 
-    public boolean contains(InventoryItem item) {
+    public synchronized boolean contains(InventoryItem item) {
         return items.contains(item);
     }
 
-    public List<InventoryItem> getItems() {
+    public synchronized List<InventoryItem> getItems() {
         return List.copyOf(items);
     }
 }

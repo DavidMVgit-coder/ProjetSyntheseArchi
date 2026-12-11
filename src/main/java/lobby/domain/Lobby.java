@@ -1,23 +1,112 @@
 package lobby.domain;
 
+import lobby.domain.exception.GameAlreadyStartedException;
+import lobby.domain.exception.NotEnoughPlayersException;
+import lobby.domain.exception.NotHostException;
+import lobby.domain.exception.PlayerNotInLobbyException;
+import lobby.domain.exception.PlayersNotReadyException;
+
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 public final class Lobby {
 
     private static final int CAPACITY = 4;
+    private static final int MIN_PLAYERS_TO_START = 2;
 
     private final UUID id;
-    private final UUID hostId;
-    private final List<UUID> memberIds;
-    private final LobbyStatus status;
+    private UUID hostId;
+    private final List<UUID> memberIds = new ArrayList<>();
+    private final Map<UUID, UUID> selectedHeroIds = new HashMap<>();
+    private LobbyStatus status;
 
     public Lobby(UUID hostId) {
         this.hostId = Objects.requireNonNull(hostId, "L'identifiant de l'hôte est obligatoire.");
         this.id = UUID.randomUUID();
-        this.memberIds = List.of(hostId);
+        this.memberIds.add(hostId);
         this.status = LobbyStatus.OPEN;
+    }
+
+    public void join(UUID playerId) {
+        Objects.requireNonNull(playerId, "L'identifiant du joueur est obligatoire.");
+        if (status != LobbyStatus.OPEN || memberIds.contains(playerId) || memberIds.size() >= CAPACITY) {
+            throw new IllegalStateException("Le joueur ne peut pas rejoindre ce lobby.");
+        }
+        memberIds.add(playerId);
+    }
+
+    public void leave(UUID playerId) {
+        if (!memberIds.contains(playerId)) {
+            throw new PlayerNotInLobbyException(playerId);
+        }
+
+        if (status == LobbyStatus.STARTED) {
+            throw new GameAlreadyStartedException();
+        }
+
+        memberIds.remove(playerId);
+        selectedHeroIds.remove(playerId);
+
+        if (memberIds.isEmpty()) {
+            status = LobbyStatus.CLOSED;
+            return;
+        }
+
+        if (playerId.equals(hostId)) {
+            hostId = memberIds.getFirst();
+        }
+    }
+
+    public void selectHero(UUID playerId, UUID heroId) {
+        Objects.requireNonNull(heroId, "L'identifiant du héros est obligatoire.");
+        if (!memberIds.contains(playerId)) {
+            throw new PlayerNotInLobbyException(playerId);
+        }
+
+        if (status == LobbyStatus.STARTED) {
+            throw new GameAlreadyStartedException();
+        }
+
+        selectedHeroIds.put(playerId, heroId);
+    }
+
+    public List<Seat> seatsForNewGame(UUID requesterId) {
+        if (!hostId.equals(requesterId)) {
+            throw new NotHostException();
+        }
+
+        if (status == LobbyStatus.STARTED) {
+            throw new GameAlreadyStartedException();
+        }
+
+        if (memberIds.size() < MIN_PLAYERS_TO_START) {
+            throw new NotEnoughPlayersException(MIN_PLAYERS_TO_START);
+        }
+
+        List<UUID> playersWithoutHero = memberIds.stream()
+                .filter(memberId -> !selectedHeroIds.containsKey(memberId))
+                .toList();
+        if (!playersWithoutHero.isEmpty()) {
+            throw new PlayersNotReadyException(playersWithoutHero);
+        }
+
+        return memberIds.stream()
+                .map(memberId -> new Seat(memberId, selectedHeroIds.get(memberId)))
+                .toList();
+    }
+
+    public void startGame(UUID requesterId) {
+        seatsForNewGame(requesterId);
+        status = LobbyStatus.STARTED;
+    }
+
+    public Optional<UUID> getSelectedHeroId(UUID playerId) {
+        return Optional.ofNullable(selectedHeroIds.get(playerId));
     }
 
     public UUID getId() {
@@ -29,7 +118,7 @@ public final class Lobby {
     }
 
     public List<UUID> getMemberIds() {
-        return memberIds;
+        return List.copyOf(memberIds);
     }
 
     public LobbyStatus getStatus() {

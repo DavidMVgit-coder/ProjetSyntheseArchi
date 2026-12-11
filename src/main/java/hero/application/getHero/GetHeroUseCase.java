@@ -1,50 +1,31 @@
-package application.GetHero;
+package hero.application.getHero;
 
-import application.HeroAccessDeniedException;
-import application.HeroOutputMapper;
-import application.HeroSheetOutput;
-import application.port.HeroRepository;
-import domain.entites.Hero;
-import domain.exception.HeroNotFoundException;
+import hero.application.HeroOutput;
+import hero.application.HeroOutputMapper;
+import hero.application.port.HeroRepository;
 
 import java.util.Objects;
-import java.util.Optional;
 import java.util.UUID;
 
 public class GetHeroUseCase {
 
     private final HeroRepository repository;
-    private final HeroOutputMapper outputMapper;
+    private final HeroOutputMapper outputMapper = new HeroOutputMapper();
 
     public GetHeroUseCase(HeroRepository repository) {
-        this(repository, new HeroOutputMapper());
+        this.repository = Objects.requireNonNull(repository);
     }
 
-    GetHeroUseCase(HeroRepository repository, HeroOutputMapper outputMapper) {
-        this.repository = repository;
-        this.outputMapper = outputMapper;
-    }
-
-
-    public HeroSheetOutput execute(UUID playerId, String heroId) {
-        Objects.requireNonNull(playerId, "Le joueur est obligatoire.");
-
-        Hero hero = parse(heroId)
-                .flatMap(repository::fetchById)
-                .orElseThrow(() -> new HeroNotFoundException(heroId));
-
-        if (!hero.isOwnedBy(playerId)) {
-            throw new HeroAccessDeniedException();
-        }
-
-        return outputMapper.toSheet(hero);
-    }
-
-    private static Optional<UUID> parse(String heroId) {
+    public HeroOutput execute(String id) {
+        UUID heroId;
         try {
-            return Optional.of(UUID.fromString(heroId));
+            heroId = UUID.fromString(id);
         } catch (IllegalArgumentException | NullPointerException exception) {
-            return Optional.empty();
+            throw new InvalidHeroIdException(id);
         }
+
+        return repository.fetchById(heroId)
+                .map(outputMapper::toOutput)
+                .orElseThrow(() -> new HeroNotFoundException(id));
     }
 }

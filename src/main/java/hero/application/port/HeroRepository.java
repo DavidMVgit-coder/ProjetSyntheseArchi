@@ -10,6 +10,6 @@ public interface HeroRepository {
     void create(Hero hero);
 
     Optional<Hero> fetchById(UUID heroId);
-
     void save(Hero hero);
+    List<Hero> findByOwnerId(UUID ownerId);
 }

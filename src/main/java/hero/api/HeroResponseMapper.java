@@ -1,9 +1,6 @@
 package hero.api;
-
 import hero.application.HeroOutput;
-
 public final class HeroResponseMapper {
-
     public HeroResponse toResponse(HeroOutput output) {
         return new HeroResponse(
                 output.id(),
@@ -11,12 +8,14 @@ public final class HeroResponseMapper {
                 output.species(),
                 output.heroClass(),
                 output.level(),
+                output.experience(),
                 output.currentHitPoints(),
                 output.maxHitPoints(),
                 output.currentMana(),
                 output.maxMana(),
                 output.weaponId(),
                 output.armorId(),
-                output.inventory());
+                output.inventory(),
+                output.characteristics());
     }
 }

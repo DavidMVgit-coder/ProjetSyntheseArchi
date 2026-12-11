@@ -104,6 +104,14 @@ public class HeroResource {
 
     }
 
+    @GET
+    @Path("/{heroId}")
+    public HeroResponse getById(@PathParam("heroId") String heroId,
+                                @Context SecurityContext securityContext) {
+        UUID playerId = authenticatedPlayerId(securityContext);
+        return responseMapper.toResponse(getHeroUseCase.execute(heroId, playerId));
+    }
+
     private String requiredEquipmentId(String equipmentId) {
         if (equipmentId == null || equipmentId.isBlank()) {
             throw new BadRequestException("Le champ equipmentId est obligatoire.");

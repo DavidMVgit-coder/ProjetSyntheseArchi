@@ -1,5 +1,5 @@
 package hero.application;
-
+import java.util.*;
 import java.util.List;
 
 public record HeroOutput(
@@ -15,4 +15,5 @@ public record HeroOutput(
         String weaponId,
         String armorId,
         List<String> inventory) {
+        Map<String, Integer> characteristics;
 }

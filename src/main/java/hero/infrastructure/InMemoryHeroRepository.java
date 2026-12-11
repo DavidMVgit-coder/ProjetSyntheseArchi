@@ -35,4 +35,11 @@ public class InMemoryHeroRepository implements HeroRepository {
     public synchronized void save(Hero hero) {
         heroes.put(hero.getHeroId(), hero);
     }
+
+    @Override
+    public List<Hero> findByOwnerId(UUID ownerId) {
+        return store.values().stream()
+                .filter(hero -> hero.getOwnerId().equals(ownerId)) // Adaptez selon le nom du getter dans Hero.java
+                .toList();
+    }
 }

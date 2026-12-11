@@ -66,7 +66,7 @@ class HeroApiHttpTest {
         assertEquals("ELF", hero.path("species").asText());
         assertEquals("RANGER", hero.path("heroClass").asText());
         assertEquals(1, hero.path("level").asInt());
-        assertEquals(9, hero.size());
+        assertEquals(12, hero.size());
         assertTrue(hero.path("maxHitPoints").asInt() > 0);
         assertEquals(hero.path("maxHitPoints"), hero.path("currentHitPoints"));
         assertEquals(hero.path("maxMana"), hero.path("currentMana"));
@@ -77,6 +77,22 @@ class HeroApiHttpTest {
         assertEquals(200, fetched.statusCode(), fetched.body());
         assertJson(fetched);
         assertEquals(hero, JSON.readTree(fetched.body()));
+    }
+
+    @Test
+    void readsAnAddedItemInTheHeroInventory() throws Exception {
+        HttpResponse<String> created = post(validHero("Sora"));
+        assertEquals(201, created.statusCode(), created.body());
+        URI heroLocation = URI.create(created.headers().firstValue("Location").orElseThrow());
+
+        HttpResponse<String> added = send(HttpRequest.newBuilder(URI.create(heroLocation + "/inventory"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"name\":\"  Potion de soin  \"}")).build());
+        assertEquals(204, added.statusCode(), added.body());
+
+        HttpResponse<String> fetched = send(HttpRequest.newBuilder(heroLocation).GET().build());
+        assertEquals(200, fetched.statusCode(), fetched.body());
+        assertEquals(JSON.createArrayNode().add("Potion de soin"), JSON.readTree(fetched.body()).path("inventory"));
     }
 
     @Test

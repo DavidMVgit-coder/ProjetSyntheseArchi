@@ -9,6 +9,8 @@ import java.util.concurrent.CountDownLatch;
 
 public class Main {
 
+    private static final URI BASE_URI = URI.create("http://localhost:8080/");
+
     public static HttpServer startServer(URI baseUri) throws IOException {
         HttpServer server = GrizzlyHttpServerFactory.createHttpServer(baseUri, new ApiConfiguration(), false);
         server.start();
@@ -16,10 +18,9 @@ public class Main {
     }
 
     public static void main(String[] args) throws IOException, InterruptedException {
-        URI baseUri = URI.create("http://localhost:8080/");
-        HttpServer server = startServer(baseUri);
+        HttpServer server = startServer(BASE_URI);
         Runtime.getRuntime().addShutdownHook(new Thread(server::shutdownNow, "api-shutdown"));
-        System.out.println("API des héros disponible sur " + baseUri + "heroes");
+        System.out.println("API disponible sur " + BASE_URI);
 
         try {
             new CountDownLatch(1).await();
@@ -28,4 +29,3 @@ public class Main {
         }
     }
 }
-

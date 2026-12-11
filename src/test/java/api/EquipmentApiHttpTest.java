@@ -1,0 +1,79 @@
+package api;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import hero.api.EquipmentResource;
+import hero.application.listEquipment.ListEquipmentUseCase;
+import hero.application.port.EquipmentCatalog;
+import org.glassfish.grizzly.http.server.HttpServer;
+import org.glassfish.hk2.utilities.binding.AbstractBinder;
+import org.glassfish.jersey.grizzly2.httpserver.GrizzlyHttpServerFactory;
+import org.glassfish.jersey.jackson.JacksonFeature;
+import org.glassfish.jersey.server.ResourceConfig;
+import org.junit.jupiter.api.Test;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.util.List;
+import java.util.stream.StreamSupport;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+class EquipmentApiHttpTest {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    @Test
+    void returnsTheEquipmentCatalogAsJson() throws Exception {
+        HttpResponse<String> response = getEquipment(new ApiConfiguration());
+
+        assertEquals(200, response.statusCode(), response.body());
+        assertTrue(response.headers().firstValue("Content-Type").orElseThrow().startsWith("application/json"));
+        JsonNode equipment = JSON.readTree(response.body());
+        assertTrue(equipment.isArray());
+        assertEquals(9, equipment.size());
+        JsonNode dagger = JSON.readTree("""
+                {"id":"dagger","name":"Dague","type":"WEAPON"}
+                """);
+        assertTrue(StreamSupport.stream(equipment.spliterator(), false).anyMatch(dagger::equals));
+    }
+
+    @Test
+    void returnsAnEmptyJsonArrayWhenTheCatalogIsEmpty() throws Exception {
+        EquipmentCatalog emptyCatalog = mock(EquipmentCatalog.class);
+        when(emptyCatalog.findAll()).thenReturn(List.of());
+        ResourceConfig configuration = new ResourceConfig(EquipmentResource.class, JsonConfiguration.class);
+        configuration.register(JacksonFeature.withoutExceptionMappers());
+        configuration.register(new AbstractBinder() {
+            @Override
+            protected void configure() {
+                bind(new ListEquipmentUseCase(emptyCatalog)).to(ListEquipmentUseCase.class);
+            }
+        });
+
+        HttpResponse<String> response = getEquipment(configuration);
+
+        assertEquals(200, response.statusCode(), response.body());
+        assertEquals(JSON.readTree("[]"), JSON.readTree(response.body()));
+    }
+
+    private HttpResponse<String> getEquipment(ResourceConfig configuration) throws Exception {
+        HttpServer server = GrizzlyHttpServerFactory.createHttpServer(URI.create("http://127.0.0.1:0/"), configuration);
+        try (HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()) {
+            int port = server.getListeners().iterator().next().getPort();
+            HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/equipment"))
+                    .timeout(Duration.ofSeconds(5))
+                    .GET()
+                    .build();
+            return client.send(request, HttpResponse.BodyHandlers.ofString());
+        } finally {
+            server.shutdownNow();
+        }
+    }
+}

@@ -11,6 +11,7 @@ import hero.api.HeroResource;
 import hero.application.createHero.CreateHeroUseCase;
 import hero.application.equipHero.EquipHeroUseCase;
 import hero.application.getHero.GetHeroUseCase;
+import hero.application.listHeroes.ListHeroesUserCase;
 import hero.application.listEquipment.ListEquipmentUseCase;
 import hero.application.port.CombatStatus;
 import hero.application.port.HeroRepository;
@@ -79,6 +80,7 @@ public class ApiConfiguration extends ResourceConfig {
         InMemoryEquipmentCatalog equipmentCatalog = new InMemoryEquipmentCatalog();
         PlayerRepository playerRepository = new InMemoryPlayerRepository();
         PasswordHasher passwordHasher = new Argon2PasswordHasher();
+        ListHeroesUseCase listHeroesUseCase = new ListHeroesUseCase(repository);
 
         register(new AbstractBinder() {
             @Override
@@ -88,6 +90,7 @@ public class ApiConfiguration extends ResourceConfig {
                 bind(new ListEquipmentUseCase(equipmentCatalog)).to(ListEquipmentUseCase.class);
                 bind(new UseItemUseCase(repository, equipmentCatalog, combatStatus, new RandomDice()))
                         .to(UseItemUseCase.class);
+                bind(new ListHeroesUseCase(listHeroesUseCase))
                 bind(getHeroUseCase).to(GetHeroUseCase.class);
                 bind(new AddItemToInventoryUseCase(repository)).to(AddItemToInventoryUseCase.class);
                 bind(new CreateLobbyUseCase(lobbyRepository)).to(CreateLobbyUseCase.class);
@@ -108,5 +111,6 @@ public class ApiConfiguration extends ResourceConfig {
         register(ApiExceptionHandler.class);
         register(JsonConfiguration.class);
         register(JacksonFeature.withoutExceptionMappers());
+
     }
 }

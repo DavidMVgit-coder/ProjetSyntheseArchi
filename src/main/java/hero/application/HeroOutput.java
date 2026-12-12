@@ -8,12 +8,14 @@ public record HeroOutput(
         String species,
         String heroClass,
         int level,
+        int experience,
         int currentHitPoints,
         int maxHitPoints,
         int currentMana,
         int maxMana,
+        int armorClass,
+        Map<String, Integer> characteristics,
         String weaponId,
         String armorId,
         List<String> inventory) {
-        Map<String, Integer> characteristics;
 }

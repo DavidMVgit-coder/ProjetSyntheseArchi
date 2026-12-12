@@ -11,6 +11,7 @@ import hero.domain.Species;
 import hero.infrastructure.InMemoryHeroRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
 import java.util.*;
 import java.util.EnumMap;
 import java.util.Map;
@@ -21,8 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class GetHeroUseCaseTest {
 
-    private static final UUID ALICE = UUID.fromString("8feadfd3-8280-4d70-8770-fc28c6641c22");
-    private static final UUID BOB = UUID.fromString("a8bf2f4e-7551-4fb4-bddf-0ee2d921d101");
+    private static final UUID nat = UUID.fromString("8feadfd3-8280-4d70-8770-fc28c6641c22");
+    private static final UUID david = UUID.fromString("a8bf2f4e-7551-4fb4-bddf-0ee2d921d101");
 
     private InMemoryHeroRepository repository;
     private GetHeroUseCase useCase;
@@ -39,7 +40,7 @@ class GetHeroUseCaseTest {
         thorin.addToInventory("dagger");
         repository.create(thorin);
 
-        HeroOutput output = useCase.execute(thorin.getHeroId().toString(), ALICE);
+        HeroOutput output = useCase.execute(thorin.getHeroId().toString(), nat);
 
         assertEquals(thorin.getHeroId().toString(), output.id());
         assertEquals("Thorin", output.name());
@@ -57,19 +58,19 @@ class GetHeroUseCaseTest {
         repository.create(thorin);
 
         assertThrows(HeroAccessDeniedException.class,
-                () -> useCase.execute(thorin.getHeroId().toString(), BOB));
+                () -> useCase.execute(thorin.getHeroId().toString(), david));
     }
 
     @Test
     void throwsHeroNotFoundWhenHeroDoesNotExist() {
         assertThrows(HeroNotFoundException.class,
-                () -> useCase.execute(UUID.randomUUID().toString(), ALICE));
+                () -> useCase.execute(UUID.randomUUID().toString(), nat));
     }
 
     @Test
     void throwsInvalidHeroIdWhenIdIsMalformed() {
         assertThrows(InvalidHeroIdException.class,
-                () -> useCase.execute("not-a-uuid", ALICE));
+                () -> useCase.execute("not-a-uuid", david));
     }
 
     private static Map<Characteristic, Integer> stats() {

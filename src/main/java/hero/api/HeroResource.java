@@ -1,11 +1,11 @@
 package hero.api;
-import java.util.*;
+
 import hero.application.HeroOutput;
 import hero.application.createHero.CreateHeroUseCase;
 import hero.application.equipHero.EquipHeroUseCase;
 import hero.application.getHero.GetHeroUseCase;
-import hero.application.useItem.UseItemUseCase;
 import hero.application.listHeroes.ListHeroesUseCase;
+import hero.application.useItem.UseItemUseCase;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
@@ -21,12 +21,15 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.SecurityContext;
 import jakarta.ws.rs.core.UriInfo;
+
 import java.security.Principal;
+import java.util.List;
 import java.util.UUID;
 
 @Path("/heroes")
 @Produces(MediaType.APPLICATION_JSON)
 public class HeroResource {
+
     private final ListHeroesUseCase listHeroesUseCase;
     private final CreateHeroUseCase createHeroUseCase;
     private final GetHeroUseCase getHeroUseCase;
@@ -37,14 +40,15 @@ public class HeroResource {
 
     @Inject
     public HeroResource(CreateHeroUseCase createHeroUseCase, GetHeroUseCase getHeroUseCase,
-            EquipHeroUseCase equipHeroUseCase, UseItemUseCase useItemUseCase,ListHeroesUseCase listHeroesUseCase ) {
+                        EquipHeroUseCase equipHeroUseCase, UseItemUseCase useItemUseCase,
+                        ListHeroesUseCase listHeroesUseCase) {
         this.createHeroUseCase = createHeroUseCase;
         this.getHeroUseCase = getHeroUseCase;
         this.equipHeroUseCase = equipHeroUseCase;
         this.useItemUseCase = useItemUseCase;
+        this.listHeroesUseCase = listHeroesUseCase;
         this.requestMapper = new CreateHeroRequestMapper();
         this.responseMapper = new HeroResponseMapper();
-        this.listHeroesUseCase = listHeroesUseCase;
     }
 
     @POST
@@ -53,10 +57,18 @@ public class HeroResource {
         HeroOutput output = createHeroUseCase.execute(requestMapper.toCommand(request));
         HeroResponse response = responseMapper.toResponse(output);
         return Response.created(uriInfo.getAbsolutePathBuilder()
-                .path("/{id}")
-                .build(response.id()))
+                        .path("/{id}")
+                        .build(response.id()))
                 .entity(response)
                 .build();
+    }
+
+    @GET
+    public List<HeroSummaryResponse> listHeroes(@Context SecurityContext securityContext) {
+        UUID playerId = authenticatedPlayerId(securityContext);
+        return listHeroesUseCase.execute(playerId).stream()
+                .map(HeroSummaryResponse::from)
+                .toList();
     }
 
     @GET
@@ -69,7 +81,7 @@ public class HeroResource {
     @Path("/{id}/weapon")
     @Consumes(MediaType.APPLICATION_JSON)
     public HeroResponse equipWeapon(@PathParam("id") UUID heroId, EquipRequest request,
-            @Context SecurityContext securityContext) {
+                                    @Context SecurityContext securityContext) {
         UUID playerId = authenticatedPlayerId(securityContext);
         String equipmentId = requiredEquipmentId(request == null ? null : request.equipmentId());
         return responseMapper.toResponse(equipHeroUseCase.equipWeapon(heroId, equipmentId, playerId));
@@ -79,7 +91,7 @@ public class HeroResource {
     @Path("/{id}/armor")
     @Consumes(MediaType.APPLICATION_JSON)
     public HeroResponse equipArmor(@PathParam("id") UUID heroId, EquipRequest request,
-            @Context SecurityContext securityContext) {
+                                   @Context SecurityContext securityContext) {
         UUID playerId = authenticatedPlayerId(securityContext);
         String equipmentId = requiredEquipmentId(request == null ? null : request.equipmentId());
         return responseMapper.toResponse(equipHeroUseCase.equipArmor(heroId, equipmentId, playerId));
@@ -89,19 +101,10 @@ public class HeroResource {
     @Path("/{id}/item-uses")
     @Consumes(MediaType.APPLICATION_JSON)
     public UseItemResponse useItem(@PathParam("id") UUID heroId, UseItemRequest request,
-            @Context SecurityContext securityContext) {
+                                   @Context SecurityContext securityContext) {
         UUID playerId = authenticatedPlayerId(securityContext);
         String equipmentId = requiredEquipmentId(request == null ? null : request.equipmentId());
         return UseItemResponse.from(useItemUseCase.execute(heroId, equipmentId, playerId));
-    }
-
-    @GET
-    public List<HeroResponse> listHeroes(@Context SecurityContext securityContext) {
-        UUID playerId = authenticatedPlayerId(securityContext);
-        return listHeroesUseCase.execute(playerId).stream()
-                .map(responseMapper::toResponse)
-                .toList();
-
     }
 
     private String requiredEquipmentId(String equipmentId) {

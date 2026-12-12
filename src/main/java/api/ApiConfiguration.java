@@ -11,7 +11,7 @@ import hero.api.HeroResource;
 import hero.application.createHero.CreateHeroUseCase;
 import hero.application.equipHero.EquipHeroUseCase;
 import hero.application.getHero.GetHeroUseCase;
-import hero.application.listHeroes.ListHeroesUserCase;
+import hero.application.listHeroes.ListHeroesUseCase;
 import hero.application.listEquipment.ListEquipmentUseCase;
 import hero.application.port.CombatStatus;
 import hero.application.port.HeroRepository;
@@ -90,7 +90,7 @@ public class ApiConfiguration extends ResourceConfig {
                 bind(new ListEquipmentUseCase(equipmentCatalog)).to(ListEquipmentUseCase.class);
                 bind(new UseItemUseCase(repository, equipmentCatalog, combatStatus, new RandomDice()))
                         .to(UseItemUseCase.class);
-                bind(new ListHeroesUseCase(listHeroesUseCase))
+                bind(listHeroesUseCase).to(ListHeroesUseCase.class);
                 bind(getHeroUseCase).to(GetHeroUseCase.class);
                 bind(new AddItemToInventoryUseCase(repository)).to(AddItemToInventoryUseCase.class);
                 bind(new CreateLobbyUseCase(lobbyRepository)).to(CreateLobbyUseCase.class);

@@ -1,5 +1,14 @@
 package api;
 
+import hero.domain.Characteristic;
+import hero.domain.Hero;
+import hero.domain.HeroClass;
+import hero.domain.HeroFactory;
+import hero.domain.HeroName;
+import hero.domain.Species;
+import hero.infrastructure.InMemoryHeroRepository;
+
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -25,13 +34,22 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.UUID;
+
 class HeroApiHttpTest {
+
+
+    private static final UUID ALICE = UUID.fromString("8feadfd3-8280-4d70-8770-fc28c6641c22");
+    private static final UUID BOB = UUID.fromString("a8bf2f4e-7551-4fb4-bddf-0ee2d921d101");
 
     private static final ObjectMapper JSON = new ObjectMapper();
     private static HttpServer server;
     private static HttpClient client;
     private static URI baseUri;
-
+    private static InMemoryHeroRepository heroRepository;
     @BeforeAll
     static void startApi() throws Exception {
         server = Main.startServer(URI.create("http://127.0.0.1:0/"));
@@ -78,6 +96,69 @@ class HeroApiHttpTest {
         assertJson(fetched);
         assertEquals(hero, JSON.readTree(fetched.body()));
     }
+
+
+    @Test
+    void listsOnlyAuthenticatedPlayersHeroesInCreationOrderWithSummaryFields() throws Exception {
+        Hero firstAlice = createOwnedHero(ALICE, "Aragorn", Species.HUMAN, HeroClass.WARRIOR);
+        Hero bobHero = createOwnedHero(BOB, "Gandalf", Species.HUMAN, HeroClass.MAGE);
+        Hero secondAlice = createOwnedHero(ALICE, "Legolas", Species.ELF, HeroClass.RANGER);
+
+        heroRepository.create(firstAlice);
+        heroRepository.create(bobHero);
+        heroRepository.create(secondAlice);
+
+        HttpResponse<String> response = getWithAuth("heroes", "alice");
+
+        assertEquals(200, response.statusCode(), response.body());
+        assertJson(response);
+        JsonNode list = JSON.readTree(response.body());
+        assertTrue(list.isArray());
+        assertEquals(2, list.size());
+
+
+        JsonNode hero1 = list.get(0);
+        assertEquals(firstAlice.getHeroId().toString(), hero1 .path("id").asText());
+        assertEquals("Aragorn", hero1 .path("name").asText());
+        assertEquals("HUMAN", hero1 .path("species").asText());
+        assertEquals("WARRIOR", hero1 .path("heroClass").asText());
+        assertEquals(1, hero1 .path("level").asInt());
+        assertEquals(5, hero1 .size());
+        assertFalse(hero1 .has("currentHitPoints"));
+        assertFalse(hero1 .has("inventory"));
+
+
+        JsonNode hero2 = list.get(1);
+        assertEquals(secondAlice.getHeroId().toString(), hero2.path("id").asText());
+        assertEquals("Legolas", hero2.path("name").asText());
+        assertEquals("ELF", hero2.path("species").asText());
+        assertEquals("RANGER", hero2.path("heroClass").asText());
+        assertEquals(1, hero2.path("level").asInt());
+        assertEquals(5, hero2.size());
+    }
+
+    @Test
+    void returnsEmptyListWhenAuthenticatedPlayerHasNoHeroes() throws Exception {
+        UUID playerWithNoHeroes = UUID.randomUUID();
+        HttpRequest request = HttpRequest.newBuilder(baseUri.resolve("heroes"))
+                .header("Authorization", "Bearer " + playerWithNoHeroes)
+                .GET()
+                .build();
+
+        HttpResponse<String> response = send(request);
+
+        assertEquals(200, response.statusCode(), response.body());
+        assertJson(response);
+        JsonNode list = JSON.readTree(response.body());
+        assertTrue(list.isArray());
+        assertEquals(0, list.size());
+    }
+
+    @Test
+    void rejectsUnauthenticatedListHeroesRequest() throws Exception {
+        assertError(get("heroes"), 401, "AUTHENTICATION_REQUIRED", "/heroes");
+    }
+
 
     @Test
     void readsAnAddedItemInTheHeroInventory() throws Exception {
@@ -161,6 +242,14 @@ class HeroApiHttpTest {
         assertError(response, 415, "HTTP_ERROR", "/heroes");
     }
 
+    private static Hero createOwnedHero(UUID ownerId, String name, Species species, HeroClass heroClass) {
+        Map<Characteristic, Integer> stats = new EnumMap<>(Characteristic.class);
+        for (Characteristic characteristic : Characteristic.values()) {
+            stats.put(characteristic, 10);
+        }
+        return HeroFactory.createHeroLevel1(ownerId, new HeroName(name), species, heroClass, stats);
+    }
+
     private static HttpResponse<String> post(String body) throws Exception {
         return send(HttpRequest.newBuilder(baseUri.resolve("heroes"))
                 .header("Content-Type", "application/json")
@@ -169,6 +258,11 @@ class HeroApiHttpTest {
 
     private static HttpResponse<String> get(String path) throws Exception {
         return send(HttpRequest.newBuilder(baseUri.resolve(path)).GET().build());
+    }
+    private static HttpResponse<String> getWithAuth(String path, String token) throws Exception {
+        return send(HttpRequest.newBuilder(baseUri.resolve(path))
+                .header("Authorisation", "Porteur du compte " + token)
+                .GET().build());
     }
 
     private static HttpResponse<String> send(HttpRequest request) throws Exception {
@@ -209,4 +303,5 @@ class HeroApiHttpTest {
                 }
                 """.formatted(name);
     }
+
 }

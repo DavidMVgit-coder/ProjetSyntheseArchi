@@ -102,4 +102,30 @@ class InMemoryHeroRepositoryTest {
         }
         return HeroFactory.createHeroLevel1(new HeroName(name), Species.HUMAN, HeroClass.WARRIOR, values);
     }
+    @Test
+    void findsHeroesByOwnerInInsertionOrder() {
+        InMemoryHeroRepository repository = new InMemoryHeroRepository();
+        UUID ownerA = UUID.randomUUID();
+        UUID ownerB = UUID.randomUUID();
+
+        Hero hero1 = heroOwnedBy("Aragorn", ownerA);
+        Hero hero2 = heroOwnedBy("Gandalf", ownerB);
+        Hero hero3 = heroOwnedBy("Legolas", ownerA);
+
+        repository.create(hero1);
+        repository.create(hero2);
+        repository.create(hero3);
+
+        List<Hero> found = repository.findByOwnerId(ownerA);
+
+        assertEquals(List.of(hero1, hero2), found);
+    }
+
+    private static Hero heroOwnedBy(String name, UUID ownerId) {
+        Map<Characteristic, Integer> values = new EnumMap<>(Characteristic.class);
+        for (Characteristic characteristic : Characteristic.values()) {
+            values.put(characteristic, 10);
+        }
+        return HeroFactory.createHeroLevel1(ownerId, new HeroName(name), Species.HUMAN, HeroClass.WARRIOR, values);
+    }
 }

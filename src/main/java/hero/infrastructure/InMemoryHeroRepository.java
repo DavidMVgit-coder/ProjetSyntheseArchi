@@ -7,6 +7,7 @@ import hero.domain.exception.HeroAlreadyExistsException;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -34,5 +35,12 @@ public class InMemoryHeroRepository implements HeroRepository {
     @Override
     public synchronized void save(Hero hero) {
         heroes.put(hero.getHeroId(), hero);
+    }
+
+    @Override
+    public synchronized List<Hero> findByOwnerId(UUID ownerId) {
+        return heroes.values().stream()
+                .filter(hero -> hero.isOwnedBy(ownerId))
+                .toList();
     }
 }

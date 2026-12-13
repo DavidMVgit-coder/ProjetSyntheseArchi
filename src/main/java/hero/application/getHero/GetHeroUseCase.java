@@ -26,32 +26,6 @@ public class GetHeroUseCase {
     }
 
     public HeroOutput execute(String id, UUID authenticatedPlayerId) {
-        Objects.requireNonNull(authenticatedPlayerId, "authenticatedPlayerId has to be null");
-        UUID heroId = parseHeroId(id);
-
-        Hero hero = repository.fetchById(heroId)
-                .orElseThrow(() -> new HeroNotFoundException(id));
-
-        if (!hero.isOwnedBy(authenticatedPlayerId)) {
-            throw new HeroAccessDeniedException();
-        }
-
-        return outputMapper.toOutput(hero);
-    }
-
-
-    private static UUID parseHeroId(String id) {
-        try {
-            heroId = UUID.fromString(id);
-        } catch (IllegalArgumentException | NullPointerException exception) {
-            throw new InvalidHeroIdException(id);
-        }
-
-        return repository.fetchById(heroId)
-                .map(outputMapper::toOutput)
-                .orElseThrow(() -> new HeroNotFoundException(id));
-    }
-    public HeroOutput execute(String id, UUID authenticatedPlayerId) {
         Objects.requireNonNull(authenticatedPlayerId, "authenticatedPlayerId must not be null");
         UUID heroId = parseHeroId(id);
 
@@ -65,4 +39,11 @@ public class GetHeroUseCase {
         return outputMapper.toOutput(hero);
     }
 
+    private static UUID parseHeroId(String id) {
+        try {
+            return UUID.fromString(id);
+        } catch (IllegalArgumentException | NullPointerException exception) {
+            throw new InvalidHeroIdException(id);
+        }
+    }
 }

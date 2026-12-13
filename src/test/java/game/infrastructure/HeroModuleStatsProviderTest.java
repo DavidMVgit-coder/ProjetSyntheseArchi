@@ -4,7 +4,7 @@ import game.application.port.HeroStats;
 import hero.application.HeroOutput;
 import hero.application.createHero.CreateHeroCommand;
 import hero.application.createHero.CreateHeroUseCase;
-import hero.application.getHero.GetHeroUseCaseTest;
+import hero.application.getHero.GetHeroUseCase;
 import hero.infrastructure.InMemoryHeroRepository;
 import org.junit.jupiter.api.Test;
 
@@ -17,7 +17,7 @@ class HeroModuleStatsProviderTest {
 
     private final InMemoryHeroRepository repository = new InMemoryHeroRepository();
     private final HeroModuleStatsProvider provider =
-            new HeroModuleStatsProvider(new GetHeroUseCaseTest(repository));
+            new HeroModuleStatsProvider(new GetHeroUseCase(repository));
 
     @Test
     void readsTheNameAndMaximumHitPointsOfAHeroFromTheHeroModule() {

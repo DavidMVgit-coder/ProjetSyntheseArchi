@@ -29,20 +29,22 @@ import static org.mockito.Mockito.when;
 class EquipmentApiHttpTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();
+    private static final String EQUIPMENT_PATH = "/equipment";
+    private static final JsonNode DAGGER = JSON.createObjectNode()
+            .put("id", "dagger")
+            .put("name", "Dague")
+            .put("type", "WEAPON");
 
     @Test
     void returnsTheEquipmentCatalogAsJson() throws Exception {
-        HttpResponse<String> response = getEquipment(new ApiConfiguration());
+        HttpResponse<String> response = getEquipment(new ApiConfiguration(), EQUIPMENT_PATH);
 
         assertEquals(200, response.statusCode(), response.body());
         assertTrue(response.headers().firstValue("Content-Type").orElseThrow().startsWith("application/json"));
         JsonNode equipment = JSON.readTree(response.body());
         assertTrue(equipment.isArray());
         assertEquals(9, equipment.size());
-        JsonNode dagger = JSON.readTree("""
-                {"id":"dagger","name":"Dague","type":"WEAPON"}
-                """);
-        assertTrue(StreamSupport.stream(equipment.spliterator(), false).anyMatch(dagger::equals));
+        assertTrue(StreamSupport.stream(equipment.spliterator(), false).anyMatch(DAGGER::equals));
     }
 
     @Test
@@ -59,17 +61,38 @@ class EquipmentApiHttpTest {
             }
         });
 
-        HttpResponse<String> response = getEquipment(configuration);
+        HttpResponse<String> response = getEquipment(configuration, EQUIPMENT_PATH);
 
         assertEquals(200, response.statusCode(), response.body());
         assertEquals(JSON.readTree("[]"), JSON.readTree(response.body()));
     }
 
-    private HttpResponse<String> getEquipment(ResourceConfig configuration) throws Exception {
+    @Test
+    void returnsTheSameEquipmentDetailsAsTheCatalog() throws Exception {
+        HttpResponse<String> response = getEquipment(new ApiConfiguration(), EQUIPMENT_PATH + "/dagger");
+
+        assertEquals(200, response.statusCode(), response.body());
+        assertTrue(response.headers().firstValue("Content-Type").orElseThrow().startsWith("application/json"));
+        assertEquals(DAGGER, JSON.readTree(response.body()));
+    }
+
+    @Test
+    void returns404ForAnUnknownEquipmentId() throws Exception {
+        String path = EQUIPMENT_PATH + "/unknown";
+        HttpResponse<String> response = getEquipment(new ApiConfiguration(), path);
+
+        assertEquals(404, response.statusCode(), response.body());
+        JsonNode error = JSON.readTree(response.body());
+        assertEquals(404, error.path("status").asInt());
+        assertEquals("EQUIPMENT_NOT_FOUND", error.path("code").asText());
+        assertEquals(path, error.path("path").asText());
+    }
+
+    private HttpResponse<String> getEquipment(ResourceConfig configuration, String path) throws Exception {
         HttpServer server = GrizzlyHttpServerFactory.createHttpServer(URI.create("http://127.0.0.1:0/"), configuration);
         try (HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()) {
             int port = server.getListeners().iterator().next().getPort();
-            HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/equipment"))
+            HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
                     .timeout(Duration.ofSeconds(5))
                     .GET()
                     .build();

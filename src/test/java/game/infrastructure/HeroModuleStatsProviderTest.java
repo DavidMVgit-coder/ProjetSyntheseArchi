@@ -26,7 +26,7 @@ class HeroModuleStatsProviderTest {
 
         HeroStats stats = provider.findById(UUID.fromString(created.id())).orElseThrow();
 
-        assertEquals(new HeroStats("Aria", created.maxHitPoints()), stats);
+        assertEquals(new HeroStats("Aria", 1, created.maxHitPoints()), stats);
     }
 
     @Test

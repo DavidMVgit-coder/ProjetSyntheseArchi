@@ -24,8 +24,8 @@ class GameModuleLauncherTest {
         UUID ariaHero = UUID.randomUUID();
         UUID bramHero = UUID.randomUUID();
         Map<UUID, HeroStats> heroes = Map.of(
-                ariaHero, new HeroStats("Aria", 11),
-                bramHero, new HeroStats("Bram", 14));
+                ariaHero, new HeroStats("Aria", 1, 11),
+                bramHero, new HeroStats("Bram", 1, 14));
         GameModuleLauncher launcher = new GameModuleLauncher(new CreateGameUseCase(
                 new InMemoryGameRepository(), heroId -> Optional.ofNullable(heroes.get(heroId))));
 

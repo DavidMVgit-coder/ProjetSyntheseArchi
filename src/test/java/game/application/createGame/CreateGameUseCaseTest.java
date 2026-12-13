@@ -84,7 +84,7 @@ class CreateGameUseCaseTest {
         private final Map<UUID, HeroStats> heroes = new HashMap<>();
 
         void add(UUID heroId, String name, int maxHitPoints) {
-            heroes.put(heroId, new HeroStats(name, maxHitPoints));
+            heroes.put(heroId, new HeroStats(name, 1, maxHitPoints));
         }
 
         @Override

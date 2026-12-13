@@ -50,6 +50,11 @@ public final class Game {
                         .anyMatch(participant -> participant.getHeroId().equals(heroId) && participant.isEliminated());
     }
 
+    public boolean isPlayedBy(UUID playerId) {
+        return participants.stream()
+                .anyMatch(participant -> participant.getPlayerId().equals(playerId));
+    }
+
     public GameId getId() {
         return id;
     }

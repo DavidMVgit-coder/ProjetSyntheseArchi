@@ -73,8 +73,10 @@ public class HeroResource {
 
     @GET
     @Path("/{id}")
-    public HeroResponse getById(@PathParam("id") String id) {
-        return responseMapper.toResponse(getHeroUseCase.execute(id));
+    public HeroResponse getById(@PathParam("id") String id,
+                                @Context SecurityContext securityContext) {
+        UUID playerId = authenticatedPlayerId(securityContext);
+        return responseMapper.toResponse(getHeroUseCase.execute(id, playerId));
     }
 
     @PUT

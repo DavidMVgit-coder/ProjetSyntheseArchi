@@ -11,12 +11,14 @@ import hero.domain.Species;
 import hero.infrastructure.InMemoryHeroRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import java.util.*;
+
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class GetHeroUseCaseTest {
@@ -34,9 +36,11 @@ class GetHeroUseCaseTest {
     }
 
     @Test
-    void returnsHeroSheetForItsOwner() {
-        Hero thorin = HeroFactory.createHeroLevel1(ALICE, new HeroName("Thorin"), Species.DWARF, HeroClass.WARRIOR, stats());
+    void returnsCompleteHeroSheetForItsOwner() {
+        Hero thorin = HeroFactory.createHeroLevel1(
+                ALICE, new HeroName("Thorin"), Species.DWARF, HeroClass.WARRIOR, stats());
         thorin.addToInventory("dagger");
+        thorin.addToInventory("healing-potion");
         repository.create(thorin);
 
         HeroOutput output = useCase.execute(thorin.getHeroId().toString(), ALICE);
@@ -47,13 +51,21 @@ class GetHeroUseCaseTest {
         assertEquals("WARRIOR", output.heroClass());
         assertEquals(1, output.level());
         assertEquals(0, output.experience());
-        assertEquals(10, output.armorClass());
+        assertEquals(thorin.getHealthPoints().getCurrent(), output.currentHitPoints());
+        assertEquals(thorin.getHealthPoints().getMaximum(), output.maxHitPoints());
+        assertEquals(thorin.getManaPoints().getCurrent(), output.currentMana());
+        assertEquals(thorin.getManaPoints().getMaximum(), output.maxMana());
+        assertNull(output.weaponId());
+        assertNull(output.armorId());
+        assertEquals(List.of("dagger", "healing-potion"), output.inventory());
         assertEquals(6, output.characteristics().size());
+        assertEquals(12, output.characteristics().get("CONSTITUTION")); // 10 + 2 bonus DWARF
     }
 
     @Test
     void throwsAccessDeniedWhenAnotherPlayerRequestsTheHero() {
-        Hero thorin = HeroFactory.createHeroLevel1(ALICE, new HeroName("Thorin"), Species.DWARF, HeroClass.WARRIOR, stats());
+        Hero thorin = HeroFactory.createHeroLevel1(
+                ALICE, new HeroName("Thorin"), Species.DWARF, HeroClass.WARRIOR, stats());
         repository.create(thorin);
 
         assertThrows(HeroAccessDeniedException.class,
@@ -62,8 +74,10 @@ class GetHeroUseCaseTest {
 
     @Test
     void throwsHeroNotFoundWhenHeroDoesNotExist() {
+        String unknownId = UUID.randomUUID().toString();
+
         assertThrows(HeroNotFoundException.class,
-                () -> useCase.execute(UUID.randomUUID().toString(), ALICE));
+                () -> useCase.execute(unknownId, ALICE));
     }
 
     @Test

@@ -3,6 +3,7 @@ package api;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import hero.api.EquipmentResource;
+import hero.application.getEquipment.GetEquipmentUseCase;
 import hero.application.listEquipment.ListEquipmentUseCase;
 import hero.application.port.EquipmentCatalog;
 import org.glassfish.grizzly.http.server.HttpServer;
@@ -54,6 +55,7 @@ class EquipmentApiHttpTest {
             @Override
             protected void configure() {
                 bind(new ListEquipmentUseCase(emptyCatalog)).to(ListEquipmentUseCase.class);
+                bind(new GetEquipmentUseCase(emptyCatalog)).to(GetEquipmentUseCase.class);
             }
         });
 

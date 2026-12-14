@@ -155,7 +155,7 @@ class UseItemApiHttpTest {
 
     @Test
     void anUnauthenticatedPlayerGets401() throws Exception {
-        assertError(useItem(POTION, null), 401, "AUTHENTICATION_REQUIRED");
+        assertError(useItem(POTION, null), 401, "NOT_AUTHENTICATED");
     }
 
     private HttpResponse<String> useItem(String body, String token) throws Exception {

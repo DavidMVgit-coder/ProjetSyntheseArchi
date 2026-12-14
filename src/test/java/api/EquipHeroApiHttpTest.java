@@ -127,7 +127,7 @@ class EquipHeroApiHttpTest {
 
     @Test
     void anUnauthenticatedPlayerGets401() throws Exception {
-        assertError(equip("weapon", "{\"equipmentId\": \"dagger\"}", null), 401, "AUTHENTICATION_REQUIRED");
+        assertError(equip("weapon", "{\"equipmentId\": \"dagger\"}", null), 401, "NOT_AUTHENTICATED");
     }
 
     private HttpResponse<String> equip(String slot, String body, String token) throws Exception {

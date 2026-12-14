@@ -179,7 +179,7 @@ class HeroApiHttpTest {
 
     @Test
     void rejectsUnauthenticatedListHeroesRequest() throws Exception {
-        assertError(get("heroes"), 401, "AUTHENTICATION_REQUIRED", "/heroes");
+        assertError(get("heroes"), 401, "NOT_AUTHENTICATED", "/heroes");
     }
 
 

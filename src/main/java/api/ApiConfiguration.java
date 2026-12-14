@@ -1,6 +1,7 @@
 package api;
 
 import api.error.ApiExceptionHandler;
+import api.security.BearerTokenFilter;
 import game.api.GameResource;
 import game.api.HeroAttackResource;
 import game.application.attackHero.AttackHeroUseCase;
@@ -53,12 +54,16 @@ import org.glassfish.jersey.jackson.JacksonFeature;
 import org.glassfish.jersey.server.ResourceConfig;
 import org.glassfish.jersey.server.ServerProperties;
 import player.api.PlayerResource;
+import player.api.SessionResource;
 import player.application.createPlayer.CreatePlayerUseCase;
 import player.application.getPlayerProfile.GetPlayerProfileUseCase;
+import player.application.login.LoginUseCase;
 import player.application.port.PasswordHasher;
 import player.application.port.PlayerRepository;
+import player.application.port.TokenService;
 import player.infrastructure.Argon2PasswordHasher;
 import player.infrastructure.InMemoryPlayerRepository;
+import player.infrastructure.InMemoryTokenService;
 
 public class ApiConfiguration extends ResourceConfig {
 
@@ -108,6 +113,7 @@ public class ApiConfiguration extends ResourceConfig {
                 new HeroModuleRewardWriter(new RewardHeroUseCase(repository, equipmentCatalog)), dice::roll);
         PlayerRepository playerRepository = new InMemoryPlayerRepository();
         PasswordHasher passwordHasher = new Argon2PasswordHasher();
+        TokenService tokenService = new InMemoryTokenService();
         ListHeroesUseCase listHeroesUseCase = new ListHeroesUseCase(repository);
         LobbyOutputMapper lobbyOutputMapper = new LobbyOutputMapper(
                 playerId -> playerRepository.findById(playerId).map(player -> player.getPseudonym().getValue()),
@@ -136,6 +142,7 @@ public class ApiConfiguration extends ResourceConfig {
                 bind(new GetGameUseCase(gameRepository, heroStatsProvider)).to(GetGameUseCase.class);
                 bind(new CreatePlayerUseCase(playerRepository, passwordHasher)).to(CreatePlayerUseCase.class);
                 bind(new GetPlayerProfileUseCase(playerRepository)).to(GetPlayerProfileUseCase.class);
+                bind(new LoginUseCase(playerRepository, passwordHasher, tokenService)).to(LoginUseCase.class);
             }
         });
 
@@ -146,6 +153,8 @@ public class ApiConfiguration extends ResourceConfig {
         register(HeroInventoryResource.class);
         register(LobbyResource.class);
         register(PlayerResource.class);
+        register(SessionResource.class);
+        register(new BearerTokenFilter(tokenService));
         register(ApiExceptionHandler.class);
         register(JsonConfiguration.class);
         register(JacksonFeature.withoutExceptionMappers());

@@ -155,7 +155,7 @@ class StartGameUseCaseTest {
                 throw failure;
             }
             launchedSeats.add(seats);
-            lastGame = new StartedGame("g-" + launchedSeats.size(), lobbyId, "IN_PROGRESS", List.of());
+            lastGame = new StartedGame("g-" + launchedSeats.size(), lobbyId, "FREE_FOR_ALL", "IN_PROGRESS", null, List.of());
             return lastGame;
         }
     }

@@ -78,10 +78,12 @@ class StartGameApiHttpTest {
         assertEquals("g-1", game.path("id").asText());
         assertTrue(response.headers().firstValue("Location").orElse("").endsWith("/games/g-1"));
         assertEquals(lobbyId, game.path("lobbyId").asText());
-        assertEquals("IN_PROGRESS", game.path("status").asText());
-        assertEquals(2, game.path("participants").size());
-        assertParticipant(game.path("participants").get(0), ALICE, thorin);
-        assertParticipant(game.path("participants").get(1), BOB, eldrin);
+        assertEquals("FREE_FOR_ALL", game.path("mode").asText());
+        assertEquals("IN_PROGRESS", game.path("state").asText());
+        assertTrue(game.path("winnerHeroId").isNull());
+        assertEquals(2, game.path("heroes").size());
+        assertHero(game.path("heroes").get(0), ALICE, thorin);
+        assertHero(game.path("heroes").get(1), BOB, eldrin);
     }
 
     @Test
@@ -199,12 +201,13 @@ class StartGameApiHttpTest {
         return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
-    private static void assertParticipant(JsonNode participant, UUID player, JsonNode hero) {
-        assertEquals(player.toString(), participant.path("playerId").asText());
-        assertEquals(hero.path("id").asText(), participant.path("heroId").asText());
-        assertEquals(hero.path("name").asText(), participant.path("heroName").asText());
-        assertEquals(hero.path("maxHitPoints").asInt(), participant.path("maxHitPoints").asInt());
-        assertEquals(hero.path("maxHitPoints").asInt(), participant.path("currentHitPoints").asInt());
+    private static void assertHero(JsonNode inGame, UUID player, JsonNode hero) {
+        assertEquals(hero.path("id").asText(), inGame.path("id").asText());
+        assertEquals(hero.path("name").asText(), inGame.path("name").asText());
+        assertEquals(player.toString(), inGame.path("playerId").asText());
+        assertEquals(hero.path("level").asInt(), inGame.path("level").asInt());
+        assertEquals(hero.path("maxHitPoints").asInt(), inGame.path("hitPoints").path("max").asInt());
+        assertEquals(hero.path("maxHitPoints").asInt(), inGame.path("hitPoints").path("current").asInt());
     }
 
     private void assertError(HttpResponse<String> response, int status, String code) throws Exception {

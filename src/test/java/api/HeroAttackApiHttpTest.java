@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import java.util.Optional;
+
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -271,7 +271,7 @@ class HeroAttackApiHttpTest {
     }
 
     private static Participant participant(Hero hero) {
-        return Participant.withFullHealth(hero.getOwnerId(), hero.getHeroId(), hero.getName().getValue(),
+        return Participant.withFullHealth(hero.getOwnerId().orElseThrow(), hero.getHeroId(), hero.getName().getValue(),
                 hero.getHealthPoints().getMaximum());
     }
 

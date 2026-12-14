@@ -186,9 +186,10 @@ public class Hero {
         return Optional.ofNullable(armorId);
     }
 
-    public UUID getOwnerId() {
+    public Optional<UUID> getOwnerId() {
         return Optional.ofNullable(ownerId);
     }
+
     public UUID getHeroId() {
         return heroId;
     }

@@ -22,7 +22,6 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.security.Principal;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -44,9 +43,9 @@ class SelectHeroApiHttpTest {
     @BeforeEach
     void startApi() {
         heroCatalog = new InMemoryHeroCatalog();
-        heroCatalog.add(new HeroSummary(ALICE_HERO, "Thorin", Optional.of(ALICE)));
-        heroCatalog.add(new HeroSummary(BOB_HERO, "Eldrin", Optional.of(BOB)));
-        heroCatalog.add(new HeroSummary(HERO_IN_GAME, "Aria", Optional.of(ALICE)));
+        heroCatalog.add(new HeroSummary(ALICE_HERO, "Thorin", ALICE));
+        heroCatalog.add(new HeroSummary(BOB_HERO, "Eldrin", BOB));
+        heroCatalog.add(new HeroSummary(HERO_IN_GAME, "Aria", ALICE));
         InMemoryActiveGames activeGames = new InMemoryActiveGames();
         activeGames.add(HERO_IN_GAME);
 
@@ -82,7 +81,7 @@ class SelectHeroApiHttpTest {
     @Test
     void selectingAnotherHeroReplacesThePreviousSelection() throws Exception {
         UUID secondHeroId = UUID.fromString("44444444-4444-4444-4444-444444444444");
-        heroCatalog.add(new HeroSummary(secondHeroId, "Lyra", Optional.of(ALICE)));
+        heroCatalog.add(new HeroSummary(secondHeroId, "Lyra", ALICE));
         String lobbyId = createLobby("alice");
 
         assertEquals(200, selectHero(lobbyId, ALICE, "{\"heroId\": \"" + ALICE_HERO + "\"}", "alice").statusCode());

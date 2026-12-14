@@ -43,9 +43,9 @@ class SelectHeroUseCaseTest {
         LobbyOutputMapper outputMapper = new LobbyOutputMapper(playerId -> Optional.of("Joueur"), heroCatalog);
         useCase = new SelectHeroUseCase(lobbyRepository, heroCatalog, activeGames, outputMapper);
 
-        heroCatalog.add(new HeroSummary(thorinId, "Thorin", Optional.of(aria)));
-        heroCatalog.add(new HeroSummary(secondAriaHeroId, "Lyra", Optional.of(aria)));
-        heroCatalog.add(new HeroSummary(eldrinId, "Eldrin", Optional.of(bram)));
+        heroCatalog.add(new HeroSummary(thorinId, "Thorin", aria));
+        heroCatalog.add(new HeroSummary(secondAriaHeroId, "Lyra", aria));
+        heroCatalog.add(new HeroSummary(eldrinId, "Eldrin", bram));
 
         lobby = new Lobby(aria);
         lobby.join(bram);
@@ -114,7 +114,7 @@ class SelectHeroUseCaseTest {
     void aPlayerWhoIsNotAMemberIsRefused() {
         UUID carla = UUID.randomUUID();
         UUID carlaHero = UUID.randomUUID();
-        heroCatalog.add(new HeroSummary(carlaHero, "Carla", Optional.of(carla)));
+        heroCatalog.add(new HeroSummary(carlaHero, "Carla", carla));
 
         assertThrows(PlayerNotInLobbyException.class,
                 () -> useCase.execute(lobby.getId(), carla, carlaHero, carla));
@@ -129,5 +129,34 @@ class SelectHeroUseCaseTest {
 
         assertThrows(GameAlreadyStartedException.class,
                 () -> useCase.execute(lobby.getId(), aria, secondAriaHeroId, aria));
+    }
+
+    @Test
+    void reselectingAHeroAfterTheLaunchSaysTheGameHasStarted() {
+        lobby.selectHero(aria, thorinId);
+        lobby.selectHero(bram, eldrinId);
+        lobby.startGame(aria);
+        lobbyRepository.save(lobby);
+        activeGames.add(thorinId);
+
+        assertThrows(GameAlreadyStartedException.class,
+                () -> useCase.execute(lobby.getId(), aria, thorinId, aria));
+    }
+
+    @Test
+    void aPlayerOutsideTheLobbyIsNotAMemberEvenWithTheHeroOfAnotherPlayer() {
+        UUID carla = UUID.randomUUID();
+
+        assertThrows(PlayerNotInLobbyException.class,
+                () -> useCase.execute(lobby.getId(), carla, thorinId, carla));
+    }
+
+    @Test
+    void aHeroWithoutOwnerCannotBeSelected() {
+        UUID orphanHero = UUID.randomUUID();
+        heroCatalog.add(new HeroSummary(orphanHero, "Orphelin", null));
+
+        assertThrows(ForbiddenActionException.class,
+                () -> useCase.execute(lobby.getId(), aria, orphanHero, aria));
     }
 }

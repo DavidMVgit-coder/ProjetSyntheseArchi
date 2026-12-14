@@ -50,7 +50,7 @@ class JoinLobbyUseCaseTest {
     @Test
     void storesTheNewMemberAndReturnsTheUpdatedLobbyWithExistingHeroSelections() {
         UUID heroId = UUID.randomUUID();
-        heroes.add(new HeroSummary(heroId, "Thorin", Optional.of(host)));
+        heroes.add(new HeroSummary(heroId, "Thorin", host));
         lobby.selectHero(host, heroId);
 
         LobbyOutput output = useCase.execute(lobby.getId(), guest);
@@ -174,7 +174,7 @@ class JoinLobbyUseCaseTest {
     @Timeout(15)
     void joiningAndSelectingAHeroAtTheSameTimePreservesBothChanges() throws Exception {
         UUID heroId = UUID.randomUUID();
-        heroes.add(new HeroSummary(heroId, "Thorin", Optional.of(host)));
+        heroes.add(new HeroSummary(heroId, "Thorin", host));
         SelectHeroUseCase select = new SelectHeroUseCase(repository, heroes, new InMemoryActiveGames(), mapper);
         CyclicBarrier start = new CyclicBarrier(2);
 

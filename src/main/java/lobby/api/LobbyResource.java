@@ -100,9 +100,9 @@ public class LobbyResource {
     @Path("/{lobbyId}/players/{playerId}/hero")
     @Consumes(MediaType.APPLICATION_JSON)
     public LobbyResponse selectHero(@PathParam("lobbyId") UUID lobbyId,
-                                    @PathParam("playerId") UUID playerId,
-                                    SelectHeroRequest request,
-                                    @Context SecurityContext securityContext) {
+            @PathParam("playerId") UUID playerId,
+            SelectHeroRequest request,
+            @Context SecurityContext securityContext) {
         UUID authenticatedPlayerId = AuthenticatedPlayer.idFrom(securityContext);
         if (request == null || request.heroId() == null) {
             throw new BadRequestException("Le champ heroId est obligatoire.");

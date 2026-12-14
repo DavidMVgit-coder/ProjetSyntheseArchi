@@ -66,8 +66,6 @@ import player.infrastructure.Argon2PasswordHasher;
 import player.infrastructure.InMemoryPlayerRepository;
 import player.infrastructure.InMemoryTokenService;
 
-import java.util.Optional;
-
 public class ApiConfiguration extends ResourceConfig {
 
     public ApiConfiguration() {
@@ -81,13 +79,10 @@ public class ApiConfiguration extends ResourceConfig {
     private ApiConfiguration(HeroRepository heroRepository, GameRepository gameRepository) {
         this(heroRepository,
                 heroId -> heroRepository.fetchById(heroId)
-                        .map(hero -> new HeroSummary(
-                                hero.getHeroId(),
-                                hero.getName().getValue(),
-                                Optional.ofNullable(hero.getOwnerId().orElse(null)))),
+                        .map(hero -> new HeroSummary(hero.getHeroId(), hero.getName().getValue(),
+                                hero.getOwnerId().orElse(null))),
                 new GameModuleActiveGames(new CheckHeroInGameUseCase(gameRepository)),
-                new InMemoryLobbyRepository(),
-                gameRepository);
+                new InMemoryLobbyRepository(), gameRepository);
     }
 
     public ApiConfiguration(HeroCatalog heroCatalog, ActiveGames activeGames) {
@@ -99,23 +94,23 @@ public class ApiConfiguration extends ResourceConfig {
     }
 
     public ApiConfiguration(HeroRepository repository, HeroCatalog heroCatalog, ActiveGames activeGames,
-                            LobbyRepository lobbyRepository) {
+            LobbyRepository lobbyRepository) {
         this(repository, heroCatalog, activeGames, lobbyRepository, new InMemoryGameRepository());
     }
 
     private ApiConfiguration(HeroRepository repository, HeroCatalog heroCatalog, ActiveGames activeGames,
-                             LobbyRepository lobbyRepository, GameRepository gameRepository) {
+            LobbyRepository lobbyRepository, GameRepository gameRepository) {
         this(repository, heroCatalog, activeGames, lobbyRepository, gameRepository,
                 new GameModuleCombatStatus(new CheckHeroEliminationUseCase(gameRepository)));
     }
 
     public ApiConfiguration(HeroRepository repository, HeroCatalog heroCatalog, ActiveGames activeGames,
-                            LobbyRepository lobbyRepository, GameRepository gameRepository, CombatStatus combatStatus) {
+            LobbyRepository lobbyRepository, GameRepository gameRepository, CombatStatus combatStatus) {
         this(repository, heroCatalog, activeGames, lobbyRepository, gameRepository, combatStatus, new RandomDice());
     }
 
     ApiConfiguration(HeroRepository repository, HeroCatalog heroCatalog, ActiveGames activeGames,
-                     LobbyRepository lobbyRepository, GameRepository gameRepository, CombatStatus combatStatus, Dice dice) {
+            LobbyRepository lobbyRepository, GameRepository gameRepository, CombatStatus combatStatus, Dice dice) {
         property(ServerProperties.WADL_FEATURE_DISABLE, true);
         GetHeroUseCase getHeroUseCase = new GetHeroUseCase(repository);
         HeroModuleStatsProvider heroStatsProvider = new HeroModuleStatsProvider(getHeroUseCase);
@@ -173,5 +168,6 @@ public class ApiConfiguration extends ResourceConfig {
         register(ApiExceptionHandler.class);
         register(JsonConfiguration.class);
         register(JacksonFeature.withoutExceptionMappers());
+
     }
 }

@@ -92,16 +92,18 @@ public final class Lobby {
         return status == LobbyStatus.OPEN && memberIds.size() < CAPACITY;
     }
 
-    public void selectHero(UUID playerId, UUID heroId) {
-        Objects.requireNonNull(heroId, "L'identifiant du héros est obligatoire.");
+    public void checkCanSelectHero(UUID playerId) {
         if (!memberIds.contains(playerId)) {
             throw new PlayerNotInLobbyException(playerId);
         }
-
         if (status == LobbyStatus.STARTED) {
             throw new GameAlreadyStartedException();
         }
+    }
 
+    public void selectHero(UUID playerId, UUID heroId) {
+        Objects.requireNonNull(heroId, "L'identifiant du héros est obligatoire.");
+        checkCanSelectHero(playerId);
         selectedHeroIds.put(playerId, heroId);
     }
 

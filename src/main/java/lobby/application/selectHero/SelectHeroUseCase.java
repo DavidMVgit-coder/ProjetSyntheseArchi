@@ -46,11 +46,12 @@ public class SelectHeroUseCase {
             if (!playerId.equals(authenticatedPlayerId)) {
                 throw new ForbiddenActionException("Un joueur ne peut sélectionner un héros que pour lui-même.");
             }
+            lobby.checkCanSelectHero(playerId);
 
             HeroSummary hero = heroCatalog.findById(heroId)
                     .orElseThrow(() -> new UnknownHeroException(heroId));
 
-            if (!hero.ownerId().equals(authenticatedPlayerId)) {
+            if (!authenticatedPlayerId.equals(hero.ownerId())) {
                 throw new ForbiddenActionException("Un joueur ne peut sélectionner que ses propres héros.");
             }
 

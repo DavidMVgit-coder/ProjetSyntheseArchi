@@ -64,10 +64,12 @@ public class LobbyResource {
     }
 
     @POST
-    public Response create(@Context SecurityContext securityContext) {
+    public Response create(@Context SecurityContext securityContext, @Context UriInfo uriInfo) {
         UUID playerId = AuthenticatedPlayer.idFrom(securityContext);
         LobbyResponse response = LobbyResponse.from(createLobbyUseCase.execute(playerId));
-        return Response.status(Response.Status.CREATED).entity(response).build();
+        return Response.created(uriInfo.getAbsolutePathBuilder().path(response.id().toString()).build())
+                .entity(response)
+                .build();
     }
 
     @DELETE

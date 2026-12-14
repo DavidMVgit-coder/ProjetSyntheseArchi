@@ -113,7 +113,7 @@ public class ApiExceptionHandler implements ExceptionMapper<Exception> {
             return error(Response.Status.FORBIDDEN, "FORBIDDEN", exception.getMessage());
         }
         if (exception instanceof PlayerAlreadyInOpenLobbyException) {
-            return error(Response.Status.CONFLICT, "PLAYER_ALREADY_IN_OPEN_LOBBY", exception.getMessage());
+            return error(Response.Status.CONFLICT, "ALREADY_IN_LOBBY", exception.getMessage());
         }
         if (exception instanceof LobbyNotFoundException) {
             return error(Response.Status.NOT_FOUND, "LOBBY_NOT_FOUND", exception.getMessage());

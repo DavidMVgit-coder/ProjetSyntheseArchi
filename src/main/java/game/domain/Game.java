@@ -1,5 +1,6 @@
 package game.domain;
 
+import game.domain.exception.InvalidAttackException;
 import game.domain.exception.InvalidGameException;
 
 import java.util.HashSet;
@@ -8,6 +9,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 public final class Game {
 
@@ -37,10 +39,23 @@ public final class Game {
         }
         Participant target = findParticipant(heroId)
                 .orElseThrow(() -> new InvalidGameException("Ce héros ne participe pas à la partie."));
+        applyDamage(target, target.withDamage(damage));
+    }
+
+    private void applyDamage(Participant target, Participant injured) {
+        if (target == injured) {
+            return;
+        }
+        updateParticipant(injured);
+        if (injured.isEliminated()) {
+            finishIfOneHeroStanding();
+        }
+    }
+
+    private void updateParticipant(Participant updated) {
         participants = participants.stream()
-                .map(participant -> participant == target ? participant.withDamage(damage) : participant)
+                .map(participant -> participant.getHeroId().equals(updated.getHeroId()) ? updated : participant)
                 .toList();
-        finishIfOneHeroStanding();
     }
 
     private void finishIfOneHeroStanding() {
@@ -80,6 +95,41 @@ public final class Game {
                 && findParticipant(heroId).map(Participant::isEliminated).orElse(false);
     }
 
+    public synchronized AttackResult attack(UUID attackerId, UUID targetId, UUID playerId,
+            Supplier<WeaponAttack.Roll> rollAttack, Supplier<EliminationReward> rewardAttacker) {
+        if (!isInProgress()) {
+            throw new InvalidAttackException(InvalidAttackException.Reason.HERO_NOT_IN_GAME);
+        }
+        if (attackerId.equals(targetId)) {
+            throw new InvalidAttackException(InvalidAttackException.Reason.SAME_HERO);
+        }
+        Participant attacker = requireParticipant(attackerId);
+        Participant target = requireParticipant(targetId);
+        if (!attacker.getPlayerId().equals(playerId)) {
+            throw new InvalidAttackException(InvalidAttackException.Reason.ATTACKER_NOT_OWNED);
+        }
+        if (attacker.isEliminated()) {
+            throw new InvalidAttackException(InvalidAttackException.Reason.ATTACKER_ELIMINATED);
+        }
+        if (target.isEliminated()) {
+            throw new InvalidAttackException(InvalidAttackException.Reason.TARGET_ELIMINATED);
+        }
+
+        WeaponAttack.Roll roll = rollAttack.get();
+        Participant injured = target.withDamage(roll.damage());
+        EliminationReward reward = injured.isEliminated() ? rewardAttacker.get() : EliminationReward.NONE;
+        if (reward.hitPointsGained() > 0) {
+            updateParticipant(attacker.withAdditionalHitPoints(reward.hitPointsGained()));
+        }
+        applyDamage(target, injured);
+        return new AttackResult(roll, injured, status, reward);
+    }
+
+    private Participant requireParticipant(UUID heroId) {
+        return findParticipant(heroId)
+                .orElseThrow(() -> new InvalidAttackException(InvalidAttackException.Reason.DIFFERENT_GAMES));
+    }
+
     public synchronized boolean isInProgress() {
         return status == GameStatus.IN_PROGRESS;
     }
@@ -111,5 +161,8 @@ public final class Game {
 
     public synchronized Optional<UUID> getWinnerHeroId() {
         return Optional.ofNullable(winnerHeroId);
+    }
+
+    public record AttackResult(WeaponAttack.Roll roll, Participant target, GameStatus gameState, EliminationReward reward) {
     }
 }

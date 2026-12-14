@@ -2,8 +2,11 @@ package api.error;
 
 import api.security.AuthenticationRequiredException;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import game.api.InvalidAttackRequestException;
+import game.application.attackHero.AttackHeroUseCase;
 import game.application.getGame.GameAccessDeniedException;
 import game.application.getGame.GameNotFoundException;
+import game.domain.exception.InvalidAttackException;
 import hero.application.InvalidHeroInputException;
 import hero.application.getHero.HeroNotFoundException;
 import hero.application.getHero.InvalidHeroIdException;
@@ -166,14 +169,21 @@ public class ApiExceptionHandler implements ExceptionMapper<Exception> {
         if (exception instanceof HeroAlreadyExistsException) {
             return error(Response.Status.CONFLICT, "HERO_ALREADY_EXISTS", exception.getMessage());
         }
-        if (exception instanceof HeroNotFoundException) {
+        if (exception instanceof HeroNotFoundException || exception instanceof AttackHeroUseCase.HeroNotFoundException) {
             return error(Response.Status.NOT_FOUND, "HERO_NOT_FOUND", exception.getMessage());
+        }
+        if (exception instanceof AttackHeroUseCase.TargetNotFoundException) {
+            return error(Response.Status.NOT_FOUND, "TARGET_NOT_FOUND", exception.getMessage());
+        }
+        if (exception instanceof InvalidAttackException attackException) {
+            return attackError(attackException);
         }
         if (exception instanceof HeroInventoryFullException || exception instanceof InventoryFullException) {
             return error(Response.Status.CONFLICT, "INVENTORY_FULL", "L'inventaire du héros est plein.");
         }
         if (exception instanceof DomainException
                 || exception instanceof InvalidHeroInputException
+                || exception instanceof InvalidAttackRequestException
                 || exception instanceof InvalidItemNameException
                 || exception instanceof InvalidHeroIdException) {
             return error(Response.Status.BAD_REQUEST, "INVALID_REQUEST", exception.getMessage());
@@ -191,6 +201,20 @@ public class ApiExceptionHandler implements ExceptionMapper<Exception> {
 
         LOGGER.log(Level.SEVERE, "Erreur inattendue pendant le traitement de la requête.", exception);
         return error(Response.Status.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Une erreur interne est survenue.");
+    }
+
+    private Response attackError(InvalidAttackException exception) {
+        String message = exception.getMessage();
+        return switch (exception.getReason()) {
+            case SAME_HERO -> error(UNPROCESSABLE_ENTITY, "INVALID_TARGET", message);
+            case HERO_NOT_IN_GAME -> error(Response.Status.CONFLICT, "HERO_NOT_IN_GAME", message);
+            case DIFFERENT_GAMES -> error(Response.Status.CONFLICT, "TARGET_NOT_IN_SAME_GAME", message);
+            case AMBIGUOUS_GAME -> error(Response.Status.CONFLICT, "AMBIGUOUS_GAME", message);
+            case ATTACKER_NOT_OWNED -> error(Response.Status.FORBIDDEN, "FORBIDDEN", message);
+            case ATTACKER_ELIMINATED -> error(Response.Status.CONFLICT, "HERO_OUT_OF_COMBAT", message);
+            case TARGET_ELIMINATED -> error(Response.Status.CONFLICT, "TARGET_OUT_OF_COMBAT", message);
+            case UNKNOWN_WEAPON -> error(UNPROCESSABLE_ENTITY, "EQUIPMENT_NOT_ALLOWED", message);
+        };
     }
 
     private Response error(Response.StatusType status, String code, String message) {

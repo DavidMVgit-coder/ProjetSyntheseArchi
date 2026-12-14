@@ -1,24 +1,31 @@
 package api;
 
 import api.error.ApiExceptionHandler;
+import game.api.GameResource;
+import game.api.HeroAttackResource;
+import game.application.attackHero.AttackHeroUseCase;
 import game.application.checkElimination.CheckHeroEliminationUseCase;
 import game.application.checkHeroInGame.CheckHeroInGameUseCase;
-import game.api.GameResource;
 import game.application.createGame.CreateGameUseCase;
 import game.application.getGame.GetGameUseCase;
 import game.application.port.GameRepository;
+import game.infrastructure.HeroModuleCombatStatsProvider;
+import game.infrastructure.HeroModuleRewardWriter;
 import game.infrastructure.HeroModuleStatsProvider;
 import game.infrastructure.InMemoryGameRepository;
 import hero.api.EquipmentResource;
 import hero.api.HeroResource;
 import hero.application.createHero.CreateHeroUseCase;
 import hero.application.equipHero.EquipHeroUseCase;
+import hero.application.getHero.GetHeroCombatStatsUseCase;
 import hero.application.getHero.GetHeroUseCase;
 import hero.application.listHeroes.ListHeroesUseCase;
 import hero.application.listEquipment.ListEquipmentUseCase;
 import hero.application.port.CombatStatus;
 import hero.application.port.HeroRepository;
+import hero.application.rewardHero.RewardHeroUseCase;
 import hero.application.useItem.UseItemUseCase;
+import hero.domain.Dice;
 import hero.infrastructure.GameModuleCombatStatus;
 import hero.infrastructure.InMemoryEquipmentCatalog;
 import hero.infrastructure.InMemoryHeroRepository;
@@ -84,11 +91,19 @@ public class ApiConfiguration extends ResourceConfig {
 
     public ApiConfiguration(HeroRepository repository, HeroCatalog heroCatalog, ActiveGames activeGames,
             LobbyRepository lobbyRepository, GameRepository gameRepository, CombatStatus combatStatus) {
+        this(repository, heroCatalog, activeGames, lobbyRepository, gameRepository, combatStatus, new RandomDice());
+    }
+
+    ApiConfiguration(HeroRepository repository, HeroCatalog heroCatalog, ActiveGames activeGames,
+            LobbyRepository lobbyRepository, GameRepository gameRepository, CombatStatus combatStatus, Dice dice) {
         property(ServerProperties.WADL_FEATURE_DISABLE, true);
         GetHeroUseCase getHeroUseCase = new GetHeroUseCase(repository);
         HeroModuleStatsProvider heroStatsProvider = new HeroModuleStatsProvider(getHeroUseCase);
         CreateGameUseCase createGameUseCase = new CreateGameUseCase(gameRepository, heroStatsProvider);
         InMemoryEquipmentCatalog equipmentCatalog = new InMemoryEquipmentCatalog();
+        AttackHeroUseCase attackHeroUseCase = new AttackHeroUseCase(gameRepository,
+                new HeroModuleCombatStatsProvider(new GetHeroCombatStatsUseCase(repository)),
+                new HeroModuleRewardWriter(new RewardHeroUseCase(repository, equipmentCatalog)), dice::roll);
         PlayerRepository playerRepository = new InMemoryPlayerRepository();
         PasswordHasher passwordHasher = new Argon2PasswordHasher();
         ListHeroesUseCase listHeroesUseCase = new ListHeroesUseCase(repository);
@@ -99,8 +114,9 @@ public class ApiConfiguration extends ResourceConfig {
                 bind(new CreateHeroUseCase(repository)).to(CreateHeroUseCase.class);
                 bind(new EquipHeroUseCase(repository, equipmentCatalog)).to(EquipHeroUseCase.class);
                 bind(new ListEquipmentUseCase(equipmentCatalog)).to(ListEquipmentUseCase.class);
-                bind(new UseItemUseCase(repository, equipmentCatalog, combatStatus, new RandomDice()))
+                bind(new UseItemUseCase(repository, equipmentCatalog, combatStatus, dice))
                         .to(UseItemUseCase.class);
+                bind(attackHeroUseCase).to(AttackHeroUseCase.class);
                 bind(listHeroesUseCase).to(ListHeroesUseCase.class);
                 bind(getHeroUseCase).to(GetHeroUseCase.class);
                 bind(new AddItemToInventoryUseCase(repository)).to(AddItemToInventoryUseCase.class);
@@ -119,6 +135,7 @@ public class ApiConfiguration extends ResourceConfig {
 
         register(EquipmentResource.class);
         register(GameResource.class);
+        register(HeroAttackResource.class);
         register(HeroResource.class);
         register(HeroInventoryResource.class);
         register(LobbyResource.class);

@@ -13,15 +13,17 @@ public final class GameOutputMapper {
     }
 
     public static GameOutput toOutput(Game game, HeroStatsProvider heroStatsProvider) {
-        return new GameOutput(
-                game.getId().value(),
-                game.getLobbyId(),
-                game.getMode().name(),
-                game.getStatus().name(),
-                game.getWinnerHeroId().orElse(null),
-                game.getParticipants().stream()
-                        .map(participant -> toHeroInGame(participant, heroStatsProvider))
-                        .toList());
+        synchronized (game) {
+            return new GameOutput(
+                    game.getId().value(),
+                    game.getLobbyId(),
+                    game.getMode().name(),
+                    game.getStatus().name(),
+                    game.getWinnerHeroId().orElse(null),
+                    game.getParticipants().stream()
+                            .map(participant -> toHeroInGame(participant, heroStatsProvider))
+                            .toList());
+        }
     }
 
     private static GameOutput.HeroInGame toHeroInGame(Participant participant, HeroStatsProvider heroStatsProvider) {

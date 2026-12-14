@@ -175,7 +175,7 @@ class JoinLobbyUseCaseTest {
     void joiningAndSelectingAHeroAtTheSameTimePreservesBothChanges() throws Exception {
         UUID heroId = UUID.randomUUID();
         heroes.add(new HeroSummary(heroId, "Thorin", host));
-        SelectHeroUseCase select = new SelectHeroUseCase(repository, heroes, new InMemoryActiveGames());
+        SelectHeroUseCase select = new SelectHeroUseCase(repository, heroes, new InMemoryActiveGames(), mapper);
         CyclicBarrier start = new CyclicBarrier(2);
 
         try (var executor = Executors.newFixedThreadPool(2)) {

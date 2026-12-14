@@ -43,12 +43,12 @@ import lobby.application.leaveLobby.LeaveLobbyUseCase;
 import lobby.application.listLobbies.ListLobbiesUseCase;
 import lobby.application.port.ActiveGames;
 import lobby.application.port.HeroCatalog;
+import lobby.application.port.HeroSummary;
 import lobby.application.port.LobbyRepository;
 import lobby.application.selectHero.SelectHeroUseCase;
 import lobby.application.startGame.StartGameUseCase;
 import lobby.infrastructure.GameModuleLauncher;
 import lobby.infrastructure.GameModuleActiveGames;
-import lobby.infrastructure.InMemoryHeroCatalog;
 import lobby.infrastructure.InMemoryLobbyRepository;
 import org.glassfish.hk2.utilities.binding.AbstractBinder;
 import org.glassfish.jersey.jackson.JacksonFeature;
@@ -73,7 +73,14 @@ public class ApiConfiguration extends ResourceConfig {
     }
 
     private ApiConfiguration(GameRepository gameRepository) {
-        this(new InMemoryHeroRepository(), new InMemoryHeroCatalog(),
+        this(new InMemoryHeroRepository(), gameRepository);
+    }
+
+    private ApiConfiguration(HeroRepository heroRepository, GameRepository gameRepository) {
+        this(heroRepository,
+                heroId -> heroRepository.fetchById(heroId)
+                        .map(hero -> new HeroSummary(hero.getHeroId(), hero.getName().getValue(),
+                                hero.getOwnerId().orElse(null))),
                 new GameModuleActiveGames(new CheckHeroInGameUseCase(gameRepository)),
                 new InMemoryLobbyRepository(), gameRepository);
     }
@@ -138,7 +145,8 @@ public class ApiConfiguration extends ResourceConfig {
                 bind(new LeaveLobbyUseCase(lobbyRepository)).to(LeaveLobbyUseCase.class);
                 bind(new ListLobbiesUseCase(lobbyRepository)).to(ListLobbiesUseCase.class);
                 bind(new GetLobbyUseCase(lobbyRepository, lobbyOutputMapper)).to(GetLobbyUseCase.class);
-                bind(new SelectHeroUseCase(lobbyRepository, heroCatalog, activeGames)).to(SelectHeroUseCase.class);
+                bind(new SelectHeroUseCase(lobbyRepository, heroCatalog, activeGames, lobbyOutputMapper))
+                        .to(SelectHeroUseCase.class);
                 bind(new StartGameUseCase(lobbyRepository, new GameModuleLauncher(createGameUseCase)))
                         .to(StartGameUseCase.class);
                 bind(new GetGameUseCase(gameRepository, heroStatsProvider)).to(GetGameUseCase.class);

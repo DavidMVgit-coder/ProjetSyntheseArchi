@@ -99,7 +99,7 @@ public class LobbyResource {
     @PUT
     @Path("/{lobbyId}/players/{playerId}/hero")
     @Consumes(MediaType.APPLICATION_JSON)
-    public SelectHeroResponse selectHero(@PathParam("lobbyId") UUID lobbyId,
+    public LobbyResponse selectHero(@PathParam("lobbyId") UUID lobbyId,
             @PathParam("playerId") UUID playerId,
             SelectHeroRequest request,
             @Context SecurityContext securityContext) {
@@ -108,7 +108,7 @@ public class LobbyResource {
             throw new BadRequestException("Le champ heroId est obligatoire.");
         }
 
-        return SelectHeroResponse.from(
+        return LobbyResponse.from(
                 selectHeroUseCase.execute(lobbyId, playerId, request.heroId(), authenticatedPlayerId));
     }
 

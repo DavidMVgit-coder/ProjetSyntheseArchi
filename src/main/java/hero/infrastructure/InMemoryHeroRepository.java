@@ -5,8 +5,8 @@ import hero.domain.Hero;
 import hero.domain.HeroName;
 import hero.domain.exception.HeroAlreadyExistsException;
 
-import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -15,7 +15,7 @@ import java.util.UUID;
 
 public class InMemoryHeroRepository implements HeroRepository {
 
-    private final Map<UUID, Hero> heroes = new HashMap<>();
+    private final Map<UUID, Hero> heroes = new LinkedHashMap<>();
     private final Set<HeroName> names = new HashSet<>();
 
     @Override

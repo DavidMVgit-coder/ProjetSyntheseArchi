@@ -118,7 +118,7 @@ class InMemoryHeroRepositoryTest {
 
         List<Hero> found = repository.findByOwnerId(ownerA);
 
-        assertEquals(List.of(hero1, hero2), found);
+        assertEquals(List.of(hero1, hero3), found);
     }
 
     private static Hero heroOwnedBy(String name, UUID ownerId) {

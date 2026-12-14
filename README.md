@@ -203,15 +203,26 @@ Le gain se produit uniquement quand un héros élimine un adversaire (attaque, s
 
 `GET /equipment` renvoie le catalogue des équipements disponibles sous forme de tableau JSON avec le statut `200 OK`.
 
-Extrait d'une réponse
+Extrait d'une réponse (un équipement de chaque type)
 
 ```json
 [
-  { "id": "dagger", "name": "Dague", "type": "WEAPON" }
+  { "id": "longsword", "name": "Épée longue", "type": "WEAPON", "damageDie": "1d8", "ability": "STRENGTH" },
+  { "id": "leather-armor", "name": "Armure de cuir", "type": "ARMOR", "category": "LIGHT",
+    "baseArmorClass": 11, "ability": "DEXTERITY" },
+  { "id": "healing-potion", "name": "Potion de soin", "type": "POTION", "healing": "2d4 + 2" }
 ]
 ```
 
-Le champ `id` correspond à l'identifiant utilisé pour équiper ou utiliser un objet. Le champ `type` vaut `WEAPON`, `ARMOR` ou `POTION`. Un catalogue vide donne `200 OK` avec `[]`.
+Le champ `id` correspond à l'identifiant utilisé pour équiper ou utiliser un objet. Le champ `type` vaut `WEAPON`, `ARMOR` ou `POTION`.
+
+| Type | Champs supplémentaires |
+|---|---|
+| `WEAPON` | `damageDie` (dé de dégâts) et `ability` (caractéristique utilisée pour attaquer) |
+| `ARMOR` | `category` (`LIGHT` ou `HEAVY`), `baseArmorClass` et `ability` (caractéristique dont le modificateur s'ajoute, `null` si rien ne s'ajoute) |
+| `POTION` | `healing` (soin rendu) |
+
+Le catalogue contient six armes (épée longue, hache, masse, dague, arc, bâton), deux armures (cuir, mailles) et la potion de soin. Les poings n'en font pas partie. Le catalogue est rempli au démarrage et aucune route ne permet de le modifier. Un catalogue vide donne `200 OK` avec `[]`.
 
 # Joueurs
 

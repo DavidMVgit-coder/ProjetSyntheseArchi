@@ -1,6 +1,6 @@
 package hero.domain.exception;
 
-public class EquipmentNotAllowedException extends RuntimeException {
+public class EquipmentNotAllowedException extends DomainException {
 
     public EquipmentNotAllowedException(String message) {
         super(message);

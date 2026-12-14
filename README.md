@@ -186,6 +186,19 @@ Règles :
 | Le héros ne possède pas cet équipement | `409` | `ITEM_NOT_IN_INVENTORY` |
 | L'équipement ne s'utilise pas (arme, armure) | `422` | `ITEM_NOT_USABLE` |
 
+## Expérience et niveaux (H4)
+
+Il n'existe aucune route pour gagner de l'expérience : un joueur ne peut pas en donner lui-même à son héros.
+Le gain se produit uniquement quand un héros élimine un adversaire (attaque, story H9), via
+`GainExperienceUseCase.rewardElimination(heroId)`.
+
+- Une élimination rapporte **300 points d'expérience**, ajoutés immédiatement et jamais perdus.
+- Seuils de niveau (expérience totale) : niveau 2 = 300, niveau 3 = 900, niveau 4 = 2 700, niveau 5 = 6 500.
+- Le niveau 5 est le maximum ; l'expérience continue de s'accumuler au-delà.
+- À chaque niveau gagné, les PV maximum augmentent de `PV de base de la classe / 2 + modificateur de Constitution`
+  (minimum 1). Les PV actuels augmentent du même montant, même en pleine partie.
+- Le niveau, l'expérience et les PV à jour se lisent dans la fiche du héros (`GET /heroes/{id}`).
+
 # Équipements
 
 `GET /equipment` renvoie le catalogue des équipements disponibles sous forme de tableau JSON avec le statut `200 OK`.

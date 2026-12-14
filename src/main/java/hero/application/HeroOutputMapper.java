@@ -3,7 +3,6 @@ package hero.application;
 import hero.domain.Characteristic;
 import hero.domain.Hero;
 
-import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 

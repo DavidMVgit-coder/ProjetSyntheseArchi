@@ -108,7 +108,7 @@ class GetGameApiHttpTest {
 
     @Test
     void anUnauthenticatedRequestGets401() throws Exception {
-        assertError(getGame(startedGame(), null), 401, "AUTHENTICATION_REQUIRED");
+        assertError(getGame(startedGame(), null), 401, "NOT_AUTHENTICATED");
     }
 
     private String startedGame() throws Exception {

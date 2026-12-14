@@ -83,7 +83,7 @@ public class ApiExceptionHandler implements ExceptionMapper<Exception> {
     @Override
     public Response toResponse(Exception exception) {
         if (exception instanceof NotAuthorizedException) {
-            return error(Response.Status.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "Un joueur authentifié est requis.");
+            return error(Response.Status.UNAUTHORIZED, "NOT_AUTHENTICATED", "Un joueur authentifié est requis.");
         }
         if (exception instanceof HeroAccessDeniedException) {
             return error(Response.Status.FORBIDDEN, "FORBIDDEN", exception.getMessage());
@@ -104,7 +104,7 @@ public class ApiExceptionHandler implements ExceptionMapper<Exception> {
             return error(UNPROCESSABLE_ENTITY, "EQUIPMENT_NOT_ALLOWED", exception.getMessage());
         }
         if (exception instanceof AuthenticationRequiredException) {
-            return error(Response.Status.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", exception.getMessage());
+            return error(Response.Status.UNAUTHORIZED, "NOT_AUTHENTICATED", exception.getMessage());
         }
         if (exception instanceof GameNotFoundException) {
             return error(Response.Status.NOT_FOUND, "GAME_NOT_FOUND", exception.getMessage());

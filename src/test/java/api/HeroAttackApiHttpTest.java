@@ -243,7 +243,7 @@ class HeroAttackApiHttpTest {
 
     @Test
     void onlyTheAuthenticatedPlayerOfTheAttackingHeroCanAttack() throws Exception {
-        assertError(attack(attacker, target, null), 401, "AUTHENTICATION_REQUIRED");
+        assertError(attack(attacker, target, null), 401, "NOT_AUTHENTICATED");
         assertError(attack(attacker, target, targetPlayer), 403, "FORBIDDEN");
         assertEquals(12, hitPointsInGame(target));
     }

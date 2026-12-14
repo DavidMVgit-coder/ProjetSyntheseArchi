@@ -141,7 +141,7 @@ class StartGameApiHttpTest {
     void anUnauthenticatedRequestGets401() throws Exception {
         String lobbyId = readyLobby();
 
-        assertError(startGame(lobbyId, null), 401, "AUTHENTICATION_REQUIRED");
+        assertError(startGame(lobbyId, null), 401, "NOT_AUTHENTICATED");
     }
 
     private String readyLobby() throws Exception {

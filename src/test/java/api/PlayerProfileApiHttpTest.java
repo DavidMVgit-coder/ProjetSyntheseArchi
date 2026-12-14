@@ -111,11 +111,11 @@ class PlayerProfileApiHttpTest {
 
         HttpResponse<String> response = getProfile(ariaId, null);
 
-        assertError(response, 401, "AUTHENTICATION_REQUIRED");
+        assertError(response, 401, "NOT_AUTHENTICATED");
     }
 
     @Test
-    void productionConfigurationRejectsRequestsUntilAuthenticationIsIntegrated() throws Exception {
+    void productionConfigurationRejectsATokenItDidNotIssue() throws Exception {
         HttpServer productionServer = Main.startServer(SERVER_BIND_URI);
         try {
             int port = productionServer.getListeners().iterator().next().getPort();
@@ -128,7 +128,7 @@ class PlayerProfileApiHttpTest {
 
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
-            assertError(response, 401, "AUTHENTICATION_REQUIRED");
+            assertError(response, 401, "NOT_AUTHENTICATED");
         } finally {
             productionServer.shutdownNow();
         }

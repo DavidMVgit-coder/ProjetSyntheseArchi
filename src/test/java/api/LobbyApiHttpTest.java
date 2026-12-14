@@ -74,7 +74,7 @@ class LobbyApiHttpTest {
 
     @Test
     void rejectsUnauthenticatedRequestsWithoutCreatingALobby() throws Exception {
-        assertError(post(null), HTTP_UNAUTHORIZED, "AUTHENTICATION_REQUIRED");
+        assertError(post(null), HTTP_UNAUTHORIZED, "NOT_AUTHENTICATED");
 
         assertEquals(HTTP_CREATED, post("alice").statusCode());
     }
@@ -86,18 +86,18 @@ class LobbyApiHttpTest {
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString("{\"playerId\":\"" + ALICE + "\"}")));
 
-        assertError(response, HTTP_UNAUTHORIZED, "AUTHENTICATION_REQUIRED");
+        assertError(response, HTTP_UNAUTHORIZED, "NOT_AUTHENTICATED");
     }
 
     @Test
     void rejectsUnrecognizedCredentials() throws Exception {
-        assertError(post("unknown"), HTTP_UNAUTHORIZED, "AUTHENTICATION_REQUIRED");
+        assertError(post("unknown"), HTTP_UNAUTHORIZED, "NOT_AUTHENTICATED");
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"invalid-identity", "abbreviated-identity", "blank-identity"})
     void rejectsUnusableAuthenticatedIdentities(String token) throws Exception {
-        assertError(post(token), HTTP_UNAUTHORIZED, "AUTHENTICATION_REQUIRED");
+        assertError(post(token), HTTP_UNAUTHORIZED, "NOT_AUTHENTICATED");
     }
 
     @Test
@@ -169,7 +169,7 @@ class LobbyApiHttpTest {
     }
 
     @Test
-    void productionConfigurationRejectsRequestsUntilAuthenticationIsIntegrated() throws Exception {
+    void productionConfigurationRejectsATokenItDidNotIssue() throws Exception {
         HttpServer productionServer = Main.startServer(SERVER_BIND_URI);
         try {
             int port = productionServer.getListeners().iterator().next().getPort();
@@ -179,7 +179,7 @@ class LobbyApiHttpTest {
                     .header("Authorization", "Bearer alice")
                     .POST(HttpRequest.BodyPublishers.noBody()));
 
-            assertError(response, HTTP_UNAUTHORIZED, "AUTHENTICATION_REQUIRED");
+            assertError(response, HTTP_UNAUTHORIZED, "NOT_AUTHENTICATED");
         } finally {
             productionServer.shutdownNow();
         }

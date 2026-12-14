@@ -5,6 +5,9 @@ import game.application.port.HeroStatsProvider;
 import game.domain.Game;
 import game.domain.Participant;
 
+import java.util.List;
+import java.util.UUID;
+
 public final class GameOutputMapper {
 
     private static final int DEFAULT_LEVEL = 1;
@@ -13,13 +16,21 @@ public final class GameOutputMapper {
     }
 
     public static GameOutput toOutput(Game game, HeroStatsProvider heroStatsProvider) {
+        String state;
+        UUID winnerHeroId;
+        List<Participant> participants;
+        synchronized (game) {
+            state = game.getStatus().name();
+            winnerHeroId = game.getWinnerHeroId().orElse(null);
+            participants = game.getParticipants();
+        }
         return new GameOutput(
                 game.getId().value(),
                 game.getLobbyId(),
                 game.getMode().name(),
-                game.getStatus().name(),
-                game.getWinnerHeroId().orElse(null),
-                game.getParticipants().stream()
+                state,
+                winnerHeroId,
+                participants.stream()
                         .map(participant -> toHeroInGame(participant, heroStatsProvider))
                         .toList());
     }

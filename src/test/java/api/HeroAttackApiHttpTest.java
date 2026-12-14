@@ -97,8 +97,8 @@ class HeroAttackApiHttpTest {
     void successfulAttacksReturnTheDamageAndTrackTheHealthInTheGame() throws Exception {
         rolls.addAll(List.of(new DieRoll(20, 8), new DieRoll(4, 2), new DieRoll(20, 8), new DieRoll(4, 3)));
 
-        assertResult(attack(attacker, target, attackerPlayer), true, false, 4, 8);
-        assertResult(attack(attacker, target, attackerPlayer), true, false, 5, 3);
+        assertResult(attack(attacker, target, attackerPlayer), true, false, 4, 8, "IN_PROGRESS");
+        assertResult(attack(attacker, target, attackerPlayer), true, false, 5, 3, "IN_PROGRESS");
 
         assertEquals(3, hitPointsInGame(target));
         HttpResponse<String> profile = client.send(HttpRequest.newBuilder(baseUri.resolve("heroes/" + target.getHeroId()))
@@ -108,10 +108,36 @@ class HeroAttackApiHttpTest {
     }
 
     @Test
+    void theFinalAttackReportsZeroBeforeTheFinishedGameRestoresEveryHero() throws Exception {
+        rolls.addAll(List.of(new DieRoll(20, 8), new DieRoll(4, 4),
+                new DieRoll(20, 20), new DieRoll(4, 4), new DieRoll(4, 4)));
+
+        assertResult(attack(attacker, target, attackerPlayer), true, false, 6, 6, "IN_PROGRESS");
+        assertResult(attack(attacker, target, attackerPlayer), true, true, 10, 0, "FINISHED");
+        assertError(attack(attacker, target, attackerPlayer), 409, "HERO_NOT_IN_GAME");
+
+        HttpRequest request = HttpRequest.newBuilder(baseUri.resolve("games/" + game.getId().value()))
+                .timeout(Duration.ofSeconds(5))
+                .header("Authorization", "Bearer " + targetPlayer)
+                .GET().build();
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, response.statusCode(), response.body());
+        JsonNode finishedGame = JSON.readTree(response.body());
+        assertEquals("FINISHED", finishedGame.path("state").asText());
+        assertEquals(attacker.getHeroId().toString(), finishedGame.path("winnerHeroId").asText());
+        assertEquals(2, finishedGame.path("heroes").size());
+        for (JsonNode hero : finishedGame.path("heroes")) {
+            JsonNode hitPoints = hero.path("hitPoints");
+            assertTrue(hitPoints.path("max").asInt() > 0);
+            assertEquals(hitPoints.path("max").asInt(), hitPoints.path("current").asInt());
+        }
+    }
+
+    @Test
     void aMissReturns200AndLeavesTheTargetsHealthIntact() throws Exception {
         rolls.add(new DieRoll(20, 1));
 
-        assertResult(attack(attacker, target, attackerPlayer), false, false, 0, 12);
+        assertResult(attack(attacker, target, attackerPlayer), false, false, 0, 12, "IN_PROGRESS");
         assertEquals(12, hitPointsInGame(target));
     }
 
@@ -207,11 +233,11 @@ class HeroAttackApiHttpTest {
     }
 
     private static void assertResult(HttpResponse<String> response, boolean hit, boolean critical, int damage,
-            int hitPoints) throws Exception {
+            int hitPoints, String gameState) throws Exception {
         assertEquals(200, response.statusCode(), response.body());
         assertTrue(response.headers().firstValue("Content-Type").orElseThrow().startsWith("application/json"));
         JsonNode expected = JSON.createObjectNode().put("hit", hit).put("critical", critical).put("damage", damage)
-                .put("targetCurrentHitPoints", hitPoints);
+                .put("targetCurrentHitPoints", hitPoints).put("gameState", gameState);
         assertEquals(expected, JSON.readTree(response.body()));
     }
 

@@ -21,6 +21,7 @@ import hero.infrastructure.InMemoryHeroRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.UUID;
@@ -47,7 +48,7 @@ class AttackHeroUseCaseTest {
         target = createHero(targetOwner, "Bram");
         attacker.addToInventory("dagger");
         attacker.equipWeapon(equipment.findById("dagger").orElseThrow());
-        game = createGame(attacker, target);
+        game = createGame(attacker, target, createHero(UUID.randomUUID(), "Cara"));
     }
 
     @Test
@@ -55,9 +56,9 @@ class AttackHeroUseCaseTest {
         AttackHeroUseCase useCase = useCase(new DieRoll(20, 8), new DieRoll(4, 2),
                 new DieRoll(20, 8), new DieRoll(4, 3));
 
-        assertEquals(new Output(true, false, 4, 8), attackWith(useCase));
+        assertEquals(new Output(true, false, 4, 8, "IN_PROGRESS"), attackWith(useCase));
         assertEquals(8, hitPoints(game, target));
-        assertEquals(new Output(true, false, 5, 3), attackWith(useCase));
+        assertEquals(new Output(true, false, 5, 3, "IN_PROGRESS"), attackWith(useCase));
         assertEquals(3, hitPoints(games.findById(game.getId()).orElseThrow(), target));
         assertEquals(12, target.getHealthPoints().getCurrent());
         assertEquals(12, hitPoints(game, attacker));
@@ -65,7 +66,7 @@ class AttackHeroUseCaseTest {
 
     @Test
     void aMissLeavesTheTargetsHealthIntact() {
-        assertEquals(new Output(false, false, 0, 12), attackWith(useCase(new DieRoll(20, 7))));
+        assertEquals(new Output(false, false, 0, 12, "IN_PROGRESS"), attackWith(useCase(new DieRoll(20, 7))));
         assertEquals(12, hitPoints(game, target));
     }
 
@@ -128,12 +129,13 @@ class AttackHeroUseCaseTest {
     }
 
     @Test
-    void damageStopsAtZeroAndAnEliminatedHeroCannotBeTargetedOrAttack() {
+    void anEliminatedHeroCannotBeTargetedOrAttackWhileTwoOthersAreStanding() {
         AttackHeroUseCase useCase = useCase(new DieRoll(20, 8), new DieRoll(4, 4),
                 new DieRoll(20, 20), new DieRoll(4, 4), new DieRoll(4, 4));
 
-        assertEquals(new Output(true, false, 6, 6), attackWith(useCase));
-        assertEquals(new Output(true, true, 6, 0), attackWith(useCase));
+        assertEquals(new Output(true, false, 6, 6, "IN_PROGRESS"), attackWith(useCase));
+        assertEquals(new Output(true, true, 10, 0, "IN_PROGRESS"), attackWith(useCase));
+        assertTrue(game.getWinnerHeroId().isEmpty());
         assertTrue(new CheckHeroEliminationUseCase(games).isEliminatedFromOngoingGame(target.getHeroId()));
         assertRefusal(Reason.HERO_ELIMINATED, () -> attackWith(useCase));
         assertRefusal(Reason.HERO_ELIMINATED,
@@ -170,8 +172,9 @@ class AttackHeroUseCaseTest {
         return hero;
     }
 
-    private Game createGame(Hero first, Hero second) {
-        Game created = new Game(games.nextId(), UUID.randomUUID(), List.of(participant(first), participant(second)));
+    private Game createGame(Hero... heroesInGame) {
+        List<Participant> participants = Arrays.stream(heroesInGame).map(AttackHeroUseCaseTest::participant).toList();
+        Game created = new Game(games.nextId(), UUID.randomUUID(), participants);
         games.create(created);
         return created;
     }

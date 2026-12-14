@@ -15,6 +15,7 @@ public final class InvalidAttackException extends RuntimeException {
 
     public enum Reason {
         SAME_HERO("Un héros ne peut pas s'attaquer lui-même."),
+        HERO_NOT_IN_GAME("Le héros attaquant ne participe à aucune partie en cours."),
         DIFFERENT_GAMES("Les deux héros doivent participer à la même partie en cours."),
         AMBIGUOUS_GAME("Les deux héros participent à plusieurs parties en cours ensemble."),
         ATTACKER_NOT_OWNED("Ce héros appartient à un autre joueur."),

@@ -1,11 +1,10 @@
 package lobby.domain;
 
+import lobby.domain.exception.AlreadyMemberException;
 import lobby.domain.exception.GameAlreadyStartedException;
-import lobby.domain.exception.LobbyClosedException;
 import lobby.domain.exception.LobbyFullException;
 import lobby.domain.exception.NotEnoughPlayersException;
 import lobby.domain.exception.NotHostException;
-import lobby.domain.exception.PlayerAlreadyMemberException;
 import lobby.domain.exception.PlayerNotInLobbyException;
 import lobby.domain.exception.PlayersNotReadyException;
 
@@ -13,6 +12,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -35,19 +35,31 @@ public final class Lobby {
         this.status = LobbyStatus.OPEN;
     }
 
+    private Lobby(Lobby source) {
+        this.id = source.id;
+        this.hostId = source.hostId;
+        this.memberIds.addAll(source.memberIds);
+        this.selectedHeroIds.putAll(source.selectedHeroIds);
+        this.status = source.status;
+    }
+
+    public Lobby copy() {
+        return new Lobby(this);
+    }
+
     public void join(UUID playerId) {
         Objects.requireNonNull(playerId, "L'identifiant du joueur est obligatoire.");
 
+        if (status == LobbyStatus.CLOSED) {
+            throw new NoSuchElementException("Le lobby est fermé.");
+        }
         if (status == LobbyStatus.STARTED) {
             throw new GameAlreadyStartedException();
         }
-        if (status == LobbyStatus.CLOSED) {
-            throw new LobbyClosedException();
-        }
         if (memberIds.contains(playerId)) {
-            throw new PlayerAlreadyMemberException(playerId);
+            throw new AlreadyMemberException(playerId);
         }
-        if (memberIds.size() >= CAPACITY) {
+        if (!isJoinable()) {
             throw new LobbyFullException();
         }
 

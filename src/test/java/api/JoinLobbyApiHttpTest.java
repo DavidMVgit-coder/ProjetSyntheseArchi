@@ -2,7 +2,13 @@ package api;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import hero.infrastructure.InMemoryHeroRepository;
+import lobby.domain.Lobby;
+import lobby.infrastructure.InMemoryActiveGames;
+import lobby.infrastructure.InMemoryHeroCatalog;
+import lobby.infrastructure.InMemoryLobbyRepository;
 import org.glassfish.grizzly.http.server.HttpServer;
+import org.glassfish.jersey.grizzly2.httpserver.GrizzlyHttpServerFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,13 +29,16 @@ class JoinLobbyApiHttpTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
 
+    private final InMemoryLobbyRepository lobbies = new InMemoryLobbyRepository();
     private HttpServer server;
     private HttpClient client;
     private URI baseUri;
 
     @BeforeEach
-    void startApi() throws Exception {
-        server = Main.startServer(URI.create("http://127.0.0.1:0/"));
+    void startApi() {
+        ApiConfiguration configuration = new ApiConfiguration(new InMemoryHeroRepository(),
+                new InMemoryHeroCatalog(), new InMemoryActiveGames(), lobbies);
+        server = GrizzlyHttpServerFactory.createHttpServer(URI.create("http://127.0.0.1:0/"), configuration);
         baseUri = URI.create("http://127.0.0.1:" + server.getListeners().iterator().next().getPort());
         client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(TIMEOUT).build();
     }
@@ -82,6 +91,14 @@ class JoinLobbyApiHttpTest {
     }
 
     @Test
+    void theHostCannotJoinTheirOwnLobby() throws Exception {
+        Session host = registerAndLogin("Aria");
+        String lobbyId = createLobby(host);
+
+        assertError(join(lobbyId, host.token()), 409, "ALREADY_MEMBER");
+    }
+
+    @Test
     void distinguishesJoiningTwiceFromJoiningAnotherOpenLobby() throws Exception {
         String first = createLobby(registerAndLogin("Aria"));
         String second = createLobby(registerAndLogin("Cleo"));
@@ -107,12 +124,26 @@ class JoinLobbyApiHttpTest {
     }
 
     @Test
-    void cannotJoinAfterTheLastMemberLeaves() throws Exception {
+    void cannotJoinALobbyWhoseGameHasStarted() throws Exception {
+        UUID host = UUID.randomUUID();
+        UUID member = UUID.randomUUID();
+        Lobby lobby = new Lobby(host);
+        lobby.join(member);
+        lobby.selectHero(host, UUID.randomUUID());
+        lobby.selectHero(member, UUID.randomUUID());
+        lobby.startGame(host);
+        lobbies.create(lobby);
+
+        assertError(join(lobby.getId().toString(), registerAndLogin("Cleo").token()), 409, "GAME_ALREADY_STARTED");
+    }
+
+    @Test
+    void aLobbyIsNotFoundAfterTheLastMemberLeaves() throws Exception {
         Session host = registerAndLogin("Aria");
         String lobbyId = createLobby(host);
         assertEquals(204, leave(lobbyId, host).statusCode());
 
-        assertError(join(lobbyId, host.token()), 409, "LOBBY_CLOSED");
+        assertError(join(lobbyId, host.token()), 404, "LOBBY_NOT_FOUND");
     }
 
     private Session registerAndLogin(String pseudonym) throws Exception {

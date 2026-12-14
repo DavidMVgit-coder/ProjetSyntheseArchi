@@ -5,6 +5,7 @@ import lobby.application.LobbyOutput;
 import lobby.application.LobbyOutputMapper;
 import lobby.application.port.LobbyRepository;
 import lobby.domain.Lobby;
+import lobby.domain.LobbyStatus;
 import lobby.domain.exception.PlayerAlreadyInOpenLobbyException;
 
 import java.util.Objects;
@@ -26,14 +27,15 @@ public class JoinLobbyUseCase {
 
         synchronized (repository) {
             Lobby lobby = repository.findById(lobbyId)
+                    .filter(candidate -> candidate.getStatus() != LobbyStatus.CLOSED)
+                    .map(Lobby::copy)
                     .orElseThrow(() -> new LobbyNotFoundException(lobbyId));
 
-            if (lobby.isJoinable() && !lobby.getMemberIds().contains(authenticatedPlayerId)
-                    && repository.existsOpenLobbyWithMember(authenticatedPlayerId)) {
+            lobby.join(authenticatedPlayerId);
+            if (repository.existsOpenLobbyWithMember(authenticatedPlayerId)) {
                 throw new PlayerAlreadyInOpenLobbyException(authenticatedPlayerId);
             }
 
-            lobby.join(authenticatedPlayerId);
             repository.save(lobby);
             return outputMapper.toOutput(lobby);
         }

@@ -34,7 +34,9 @@ import lobby.application.ForbiddenActionException;
 import lobby.application.LobbyNotFoundException;
 import lobby.application.selectHero.HeroInGameException;
 import lobby.application.selectHero.UnknownHeroException;
+import lobby.domain.exception.AlreadyMemberException;
 import lobby.domain.exception.GameAlreadyStartedException;
+import lobby.domain.exception.LobbyFullException;
 import lobby.domain.exception.NotEnoughPlayersException;
 import lobby.domain.exception.NotHostException;
 import lobby.domain.exception.PlayerAlreadyInOpenLobbyException;
@@ -117,6 +119,12 @@ public class ApiExceptionHandler implements ExceptionMapper<Exception> {
         }
         if (exception instanceof LobbyNotFoundException) {
             return error(Response.Status.NOT_FOUND, "LOBBY_NOT_FOUND", exception.getMessage());
+        }
+        if (exception instanceof LobbyFullException) {
+            return error(Response.Status.CONFLICT, "LOBBY_FULL", exception.getMessage());
+        }
+        if (exception instanceof AlreadyMemberException) {
+            return error(Response.Status.CONFLICT, "ALREADY_MEMBER", exception.getMessage());
         }
         if (exception instanceof PlayerNotInLobbyException) {
             return error(Response.Status.NOT_FOUND, "PLAYER_NOT_IN_LOBBY", exception.getMessage());

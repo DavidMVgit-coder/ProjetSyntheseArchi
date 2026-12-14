@@ -18,6 +18,7 @@ import jakarta.ws.rs.core.SecurityContext;
 import jakarta.ws.rs.core.UriInfo;
 import lobby.application.createLobby.CreateLobbyUseCase;
 import lobby.application.getLobby.GetLobbyUseCase;
+import lobby.application.joinLobby.JoinLobbyUseCase;
 import lobby.application.leaveLobby.LeaveLobbyUseCase;
 import lobby.application.listLobbies.ListLobbiesUseCase;
 import lobby.application.selectHero.SelectHeroUseCase;
@@ -32,6 +33,7 @@ import java.util.UUID;
 public class LobbyResource {
 
     private final CreateLobbyUseCase createLobbyUseCase;
+    private final JoinLobbyUseCase joinLobbyUseCase;
     private final LeaveLobbyUseCase leaveLobbyUseCase;
     private final SelectHeroUseCase selectHeroUseCase;
     private final StartGameUseCase startGameUseCase;
@@ -39,10 +41,12 @@ public class LobbyResource {
     private final GetLobbyUseCase getLobbyUseCase;
 
     @Inject
-    public LobbyResource(CreateLobbyUseCase createLobbyUseCase, LeaveLobbyUseCase leaveLobbyUseCase,
-            SelectHeroUseCase selectHeroUseCase, StartGameUseCase startGameUseCase,
-            ListLobbiesUseCase listLobbiesUseCase, GetLobbyUseCase getLobbyUseCase) {
+    public LobbyResource(CreateLobbyUseCase createLobbyUseCase, JoinLobbyUseCase joinLobbyUseCase,
+            LeaveLobbyUseCase leaveLobbyUseCase, SelectHeroUseCase selectHeroUseCase,
+            StartGameUseCase startGameUseCase, ListLobbiesUseCase listLobbiesUseCase,
+            GetLobbyUseCase getLobbyUseCase) {
         this.createLobbyUseCase = createLobbyUseCase;
+        this.joinLobbyUseCase = joinLobbyUseCase;
         this.leaveLobbyUseCase = leaveLobbyUseCase;
         this.selectHeroUseCase = selectHeroUseCase;
         this.startGameUseCase = startGameUseCase;
@@ -70,6 +74,16 @@ public class LobbyResource {
         return Response.created(uriInfo.getAbsolutePathBuilder().path(response.id().toString()).build())
                 .entity(response)
                 .build();
+    }
+
+    @POST
+    @Path("/{lobbyId}/players")
+    public Response join(@PathParam("lobbyId") UUID lobbyId,
+            @Context SecurityContext securityContext, @Context UriInfo uriInfo) {
+        UUID playerId = AuthenticatedPlayer.idFrom(securityContext);
+        LobbyResponse response = LobbyResponse.from(joinLobbyUseCase.execute(lobbyId, playerId));
+        URI location = uriInfo.getAbsolutePathBuilder().path(playerId.toString()).build();
+        return Response.created(location).entity(response).build();
     }
 
     @DELETE

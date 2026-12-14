@@ -17,15 +17,16 @@ public class LeaveLobbyUseCase {
     }
 
     public void execute(UUID lobbyId, UUID playerToRemoveId, UUID authenticatedPlayerId) {
-        Lobby lobby = repository.findById(lobbyId)
-                .orElseThrow(() -> new LobbyNotFoundException(lobbyId));
+        synchronized (repository) {
+            Lobby lobby = repository.findById(lobbyId)
+                    .orElseThrow(() -> new LobbyNotFoundException(lobbyId));
 
-        if (!playerToRemoveId.equals(authenticatedPlayerId)) {
-            throw new ForbiddenActionException("Un joueur ne peut retirer que lui-même d'un lobby.");
+            if (!playerToRemoveId.equals(authenticatedPlayerId)) {
+                throw new ForbiddenActionException("Un joueur ne peut retirer que lui-même d'un lobby.");
+            }
+
+            lobby.leave(playerToRemoveId);
+            repository.save(lobby);
         }
-
-        lobby.leave(playerToRemoveId);
-
-        repository.save(lobby);
     }
 }

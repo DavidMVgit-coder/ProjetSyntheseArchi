@@ -21,18 +21,20 @@ public class StartGameUseCase {
         this.gameLauncher = Objects.requireNonNull(gameLauncher);
     }
 
-    public synchronized StartedGame execute(UUID lobbyId, UUID authenticatedPlayerId) {
+    public StartedGame execute(UUID lobbyId, UUID authenticatedPlayerId) {
         Objects.requireNonNull(authenticatedPlayerId, "Le joueur authentifié est obligatoire.");
 
-        Lobby lobby = lobbyRepository.findById(lobbyId)
-                .orElseThrow(() -> new LobbyNotFoundException(lobbyId));
+        synchronized (lobbyRepository) {
+            Lobby lobby = lobbyRepository.findById(lobbyId)
+                    .orElseThrow(() -> new LobbyNotFoundException(lobbyId));
 
-        List<Seat> seats = lobby.seatsForNewGame(authenticatedPlayerId);
-        StartedGame game = gameLauncher.launch(lobby.getId(), seats);
+            List<Seat> seats = lobby.seatsForNewGame(authenticatedPlayerId);
+            StartedGame game = gameLauncher.launch(lobby.getId(), seats);
 
-        lobby.startGame(authenticatedPlayerId);
-        lobbyRepository.save(lobby);
+            lobby.startGame(authenticatedPlayerId);
+            lobbyRepository.save(lobby);
 
-        return game;
+            return game;
+        }
     }
 }

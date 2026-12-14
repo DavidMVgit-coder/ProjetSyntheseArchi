@@ -26,28 +26,30 @@ public class SelectHeroUseCase {
     }
 
     public SelectHeroOutput execute(UUID lobbyId, UUID playerId, UUID heroId, UUID authenticatedPlayerId) {
-        Lobby lobby = lobbyRepository.findById(lobbyId)
-                .orElseThrow(() -> new LobbyNotFoundException(lobbyId));
+        synchronized (lobbyRepository) {
+            Lobby lobby = lobbyRepository.findById(lobbyId)
+                    .orElseThrow(() -> new LobbyNotFoundException(lobbyId));
 
-        if (!playerId.equals(authenticatedPlayerId)) {
-            throw new ForbiddenActionException("Un joueur ne peut sélectionner un héros que pour lui-même.");
+            if (!playerId.equals(authenticatedPlayerId)) {
+                throw new ForbiddenActionException("Un joueur ne peut sélectionner un héros que pour lui-même.");
+            }
+
+            HeroSummary hero = heroCatalog.findById(heroId)
+                    .orElseThrow(() -> new UnknownHeroException(heroId));
+
+            if (!hero.ownerId().equals(authenticatedPlayerId)) {
+                throw new ForbiddenActionException("Un joueur ne peut sélectionner que ses propres héros.");
+            }
+
+            if (activeGames.isHeroInActiveGame(heroId)) {
+                throw new HeroInGameException(heroId);
+            }
+
+            lobby.selectHero(playerId, heroId);
+            lobbyRepository.save(lobby);
+
+            return toOutput(lobby);
         }
-
-        HeroSummary hero = heroCatalog.findById(heroId)
-                .orElseThrow(() -> new UnknownHeroException(heroId));
-
-        if (!hero.ownerId().equals(authenticatedPlayerId)) {
-            throw new ForbiddenActionException("Un joueur ne peut sélectionner que ses propres héros.");
-        }
-
-        if (activeGames.isHeroInActiveGame(heroId)) {
-            throw new HeroInGameException(heroId);
-        }
-
-        lobby.selectHero(playerId, heroId);
-        lobbyRepository.save(lobby);
-
-        return toOutput(lobby);
     }
 
     private SelectHeroOutput toOutput(Lobby lobby) {

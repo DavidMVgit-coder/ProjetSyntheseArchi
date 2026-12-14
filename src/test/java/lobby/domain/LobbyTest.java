@@ -1,9 +1,13 @@
 package lobby.domain;
 
+import lobby.domain.exception.AlreadyMemberException;
+import lobby.domain.exception.GameAlreadyStartedException;
+import lobby.domain.exception.LobbyFullException;
 import lobby.domain.exception.PlayerNotInLobbyException;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -65,6 +69,72 @@ class LobbyTest {
     @Test
     void rejectsAMissingHost() {
         assertThrows(NullPointerException.class, () -> new Lobby(null));
+    }
+
+    @Test
+    void joiningAddsThePlayerAfterTheHostWithoutSelectingAHero() {
+        UUID host = UUID.randomUUID();
+        UUID guest = UUID.randomUUID();
+        Lobby lobby = new Lobby(host);
+
+        lobby.join(guest);
+
+        assertEquals(host, lobby.getHostId());
+        assertEquals(List.of(host, guest), lobby.getMemberIds());
+        assertEquals(2, lobby.getAvailableSlots());
+        assertEquals(Optional.empty(), lobby.getSelectedHeroId(guest));
+    }
+
+    @Test
+    void neitherTheHostNorAGuestCanJoinTwice() {
+        UUID host = UUID.randomUUID();
+        UUID guest = UUID.randomUUID();
+        Lobby lobby = new Lobby(host);
+        lobby.join(guest);
+
+        assertThrows(AlreadyMemberException.class, () -> lobby.join(host));
+        assertThrows(AlreadyMemberException.class, () -> lobby.join(guest));
+        assertEquals(List.of(host, guest), lobby.getMemberIds());
+    }
+
+    @Test
+    void aFullLobbyRejectsAFifthPlayerAndRecognizesExistingMembers() {
+        UUID host = UUID.randomUUID();
+        Lobby lobby = new Lobby(host);
+        for (int i = 1; i < EXPECTED_LOBBY_CAPACITY; i++) {
+            lobby.join(UUID.randomUUID());
+        }
+        List<UUID> members = lobby.getMemberIds();
+
+        assertThrows(LobbyFullException.class, () -> lobby.join(UUID.randomUUID()));
+        assertThrows(AlreadyMemberException.class, () -> lobby.join(host));
+        assertEquals(members, lobby.getMemberIds());
+        assertEquals(0, lobby.getAvailableSlots());
+    }
+
+    @Test
+    void aStartedGameTakesPriorityOverAnExistingMembership() {
+        UUID host = UUID.randomUUID();
+        UUID guest = UUID.randomUUID();
+        Lobby lobby = new Lobby(host);
+        lobby.join(guest);
+        lobby.selectHero(host, UUID.randomUUID());
+        lobby.selectHero(guest, UUID.randomUUID());
+        lobby.startGame(host);
+
+        assertThrows(GameAlreadyStartedException.class, () -> lobby.join(host));
+        assertEquals(List.of(host, guest), lobby.getMemberIds());
+    }
+
+    @Test
+    void joiningCannotReopenAClosedLobby() {
+        UUID host = UUID.randomUUID();
+        Lobby lobby = new Lobby(host);
+        lobby.leave(host);
+
+        assertThrows(NoSuchElementException.class, () -> lobby.join(UUID.randomUUID()));
+        assertEquals(LobbyStatus.CLOSED, lobby.getStatus());
+        assertTrue(lobby.getMemberIds().isEmpty());
     }
 
     @Test

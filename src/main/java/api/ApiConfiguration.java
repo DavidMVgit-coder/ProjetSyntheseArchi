@@ -38,6 +38,7 @@ import lobby.api.LobbyResource;
 import lobby.application.LobbyOutputMapper;
 import lobby.application.createLobby.CreateLobbyUseCase;
 import lobby.application.getLobby.GetLobbyUseCase;
+import lobby.application.joinLobby.JoinLobbyUseCase;
 import lobby.application.leaveLobby.LeaveLobbyUseCase;
 import lobby.application.listLobbies.ListLobbiesUseCase;
 import lobby.application.port.ActiveGames;
@@ -133,6 +134,7 @@ public class ApiConfiguration extends ResourceConfig {
                 bind(getHeroUseCase).to(GetHeroUseCase.class);
                 bind(new AddItemToInventoryUseCase(repository)).to(AddItemToInventoryUseCase.class);
                 bind(new CreateLobbyUseCase(lobbyRepository, lobbyOutputMapper)).to(CreateLobbyUseCase.class);
+                bind(new JoinLobbyUseCase(lobbyRepository, lobbyOutputMapper)).to(JoinLobbyUseCase.class);
                 bind(new LeaveLobbyUseCase(lobbyRepository)).to(LeaveLobbyUseCase.class);
                 bind(new ListLobbiesUseCase(lobbyRepository)).to(ListLobbiesUseCase.class);
                 bind(new GetLobbyUseCase(lobbyRepository, lobbyOutputMapper)).to(GetLobbyUseCase.class);

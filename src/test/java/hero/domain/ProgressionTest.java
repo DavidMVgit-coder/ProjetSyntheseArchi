@@ -67,4 +67,37 @@ class ProgressionTest {
 
         assertThrows(IllegalArgumentException.class, () -> progression.gainExperience(-1));
     }
+
+    @Test
+    void eliminationGrantsThreeHundredExperiencePoints() {
+        assertEquals(300, Progression.EXPERIENCE_PER_ELIMINATION);
+    }
+
+    @Test
+    void reachesEachLevelExactlyAtItsThreshold() {
+        assertEquals(1, new Progression().gainExperience(299).getLevel());
+        assertEquals(2, new Progression().gainExperience(300).getLevel());
+        assertEquals(2, new Progression().gainExperience(899).getLevel());
+        assertEquals(3, new Progression().gainExperience(900).getLevel());
+        assertEquals(3, new Progression().gainExperience(2699).getLevel());
+        assertEquals(4, new Progression().gainExperience(2700).getLevel());
+        assertEquals(4, new Progression().gainExperience(6499).getLevel());
+        assertEquals(5, new Progression().gainExperience(6500).getLevel());
+    }
+
+    @Test
+    void keepsAccumulatingExperienceAtMaximumLevel() {
+        Progression progression = new Progression().gainExperience(6500).gainExperience(300);
+
+        assertEquals(Progression.MAX_LEVEL, progression.getLevel());
+        assertEquals(6800, progression.getExperience());
+    }
+
+    @Test
+    void neverLosesExperienceOrLevelOnOverflow() {
+        Progression progression = new Progression().gainExperience(Integer.MAX_VALUE).gainExperience(300);
+
+        assertEquals(Progression.MAX_LEVEL, progression.getLevel());
+        assertEquals(Integer.MAX_VALUE, progression.getExperience());
+    }
 }

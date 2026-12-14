@@ -1,12 +1,12 @@
 package hero.domain;
 
-import java.util.Arrays;
 import java.util.Objects;
 
 public final class Progression {
 
     public static final int MIN_LEVEL = 1;
     public static final int MAX_LEVEL = 5;
+    public static final int EXPERIENCE_PER_ELIMINATION = 300;
 
     private static final int[] XP_REQUIRED_PER_LEVEL = {0, 300, 900, 2700, 6500};
 
@@ -27,14 +27,18 @@ public final class Progression {
             throw new IllegalArgumentException("L'expérience gagnée ne peut pas être négative.");
         }
 
-        int newExperience = experience + experiencePoints;
+        int newExperience = (int) Math.min(Integer.MAX_VALUE, (long) experience + experiencePoints);
         return new Progression(levelForExperience(newExperience), newExperience);
     }
 
     private static int levelForExperience(int experience) {
-        return (int) Arrays.stream(XP_REQUIRED_PER_LEVEL)
-                .filter(required -> experience >= required)
-                .count();
+        int level = MIN_LEVEL;
+        for (int candidate = MIN_LEVEL + 1; candidate <= MAX_LEVEL; candidate++) {
+            if (experience >= XP_REQUIRED_PER_LEVEL[candidate - 1]) {
+                level = candidate;
+            }
+        }
+        return level;
     }
 
     public int getLevel() {

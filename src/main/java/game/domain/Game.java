@@ -39,22 +39,23 @@ public final class Game {
         }
         Participant target = findParticipant(heroId)
                 .orElseThrow(() -> new InvalidGameException("Ce héros ne participe pas à la partie."));
-        applyDamage(target, damage);
+        applyDamage(target, target.withDamage(damage));
     }
 
-    private Participant applyDamage(Participant target, int damage) {
-        if (damage == 0) {
-            return target;
+    private void applyDamage(Participant target, Participant injured) {
+        if (target == injured) {
+            return;
         }
-        Participant injured = target.withDamage(damage);
-        participants = participants.stream()
-                .map(participant -> participant == target ? injured : participant)
-                .toList();
+        updateParticipant(injured);
         if (injured.isEliminated()) {
             finishIfOneHeroStanding();
         }
-        // H9 rapporte les PV du coup décisif, avant la récupération de fin de partie.
-        return injured;
+    }
+
+    private void updateParticipant(Participant updated) {
+        participants = participants.stream()
+                .map(participant -> participant.getHeroId().equals(updated.getHeroId()) ? updated : participant)
+                .toList();
     }
 
     private void finishIfOneHeroStanding() {
@@ -95,7 +96,7 @@ public final class Game {
     }
 
     public synchronized AttackResult attack(UUID attackerId, UUID targetId, UUID playerId,
-            Supplier<WeaponAttack.Roll> rollAttack) {
+            Supplier<WeaponAttack.Roll> rollAttack, Supplier<EliminationReward> rewardAttacker) {
         if (!isInProgress()) {
             throw new InvalidAttackException(InvalidAttackException.Reason.HERO_NOT_IN_GAME);
         }
@@ -112,8 +113,14 @@ public final class Game {
         }
 
         WeaponAttack.Roll roll = rollAttack.get();
-        Participant injured = applyDamage(target, roll.damage());
-        return new AttackResult(roll.hit(), roll.critical(), roll.damage(), injured.getCurrentHitPoints(), status);
+        Participant injured = target.withDamage(roll.damage());
+        EliminationReward reward = injured.isEliminated() ? rewardAttacker.get() : EliminationReward.NONE;
+        if (reward.hitPointsGained() > 0) {
+            updateParticipant(attacker.withAdditionalHitPoints(reward.hitPointsGained()));
+        }
+        applyDamage(target, injured);
+        // H9 rapporte les PV du coup décisif, avant la récupération de fin de partie.
+        return new AttackResult(roll.hit(), roll.critical(), roll.damage(), injured.getCurrentHitPoints(), status, reward);
     }
 
     private Participant requireParticipant(UUID heroId) {
@@ -155,6 +162,6 @@ public final class Game {
     }
 
     public record AttackResult(boolean hit, boolean critical, int damage, int targetCurrentHitPoints,
-                               GameStatus gameState) {
+                               GameStatus gameState, EliminationReward reward) {
     }
 }

@@ -3,6 +3,7 @@ package game.application.attackHero;
 import game.application.port.GameRepository;
 import game.application.port.HeroCombatStatsProvider;
 import game.application.port.HeroCombatStatsProvider.CombatStats;
+import game.application.port.HeroRewardWriter;
 import game.domain.Game;
 import game.domain.WeaponAttack;
 import game.domain.exception.InvalidAttackException;
@@ -16,11 +17,14 @@ public final class AttackHeroUseCase {
 
     private final GameRepository gameRepository;
     private final HeroCombatStatsProvider heroes;
+    private final HeroRewardWriter rewards;
     private final IntUnaryOperator dice;
 
-    public AttackHeroUseCase(GameRepository gameRepository, HeroCombatStatsProvider heroes, IntUnaryOperator dice) {
+    public AttackHeroUseCase(GameRepository gameRepository, HeroCombatStatsProvider heroes,
+                             HeroRewardWriter rewards, IntUnaryOperator dice) {
         this.gameRepository = Objects.requireNonNull(gameRepository);
         this.heroes = Objects.requireNonNull(heroes);
+        this.rewards = Objects.requireNonNull(rewards);
         this.dice = Objects.requireNonNull(dice);
     }
 
@@ -28,9 +32,10 @@ public final class AttackHeroUseCase {
         CombatStats attacker = requireHero(attackerId);
         CombatStats target = requireHero(targetId);
         Game game = findSharedGame(attackerId, targetId);
-        Game.AttackResult result = game.attack(attackerId, targetId, authenticatedPlayerId, () ->
-                equippedWeapon(attacker).roll(dice, attacker.strengthModifier(), attacker.dexterityModifier(),
-                        target.armorClass()));
+        Game.AttackResult result = game.attack(attackerId, targetId, authenticatedPlayerId,
+                () -> equippedWeapon(attacker).roll(dice, attacker.strengthModifier(), attacker.dexterityModifier(),
+                        target.armorClass()),
+                () -> rewards.rewardElimination(attackerId));
         return new Output(result.hit(), result.critical(), result.damage(), result.targetCurrentHitPoints(),
                 result.gameState().name());
     }

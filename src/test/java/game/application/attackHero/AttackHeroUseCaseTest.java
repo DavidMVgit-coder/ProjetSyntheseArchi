@@ -8,8 +8,10 @@ import game.domain.Participant;
 import game.domain.exception.InvalidAttackException;
 import game.domain.exception.InvalidAttackException.Reason;
 import game.infrastructure.HeroModuleCombatStatsProvider;
+import game.infrastructure.HeroModuleRewardWriter;
 import game.infrastructure.InMemoryGameRepository;
 import hero.application.getHero.GetHeroCombatStatsUseCase;
+import hero.application.rewardHero.RewardHeroUseCase;
 import hero.domain.Characteristic;
 import hero.domain.Hero;
 import hero.domain.HeroClass;
@@ -25,8 +27,13 @@ import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -40,6 +47,7 @@ class AttackHeroUseCaseTest {
 
     private Hero attacker;
     private Hero target;
+    private Hero thirdHero;
     private Game game;
 
     @BeforeEach
@@ -48,7 +56,8 @@ class AttackHeroUseCaseTest {
         target = createHero(targetOwner, "Bram");
         attacker.addToInventory("dagger");
         attacker.equipWeapon(equipment.findById("dagger").orElseThrow());
-        game = createGame(attacker, target, createHero(UUID.randomUUID(), "Cara"));
+        thirdHero = createHero(UUID.randomUUID(), "Cara");
+        game = createGame(attacker, target, thirdHero);
     }
 
     @Test
@@ -60,6 +69,8 @@ class AttackHeroUseCaseTest {
         assertEquals(8, hitPoints(game, target));
         assertEquals(new Output(true, false, 5, 3, "IN_PROGRESS"), attackWith(useCase));
         assertEquals(3, hitPoints(games.findById(game.getId()).orElseThrow(), target));
+        assertEquals(0, attacker.getProgression().getExperience());
+        assertEquals(List.of("dagger"), attacker.getInventory());
         assertEquals(12, target.getHealthPoints().getCurrent());
         assertEquals(12, hitPoints(game, attacker));
     }
@@ -141,8 +152,88 @@ class AttackHeroUseCaseTest {
         assertRefusal(Reason.HERO_ELIMINATED,
                 () -> useCase.execute(target.getHeroId(), attacker.getHeroId(), targetOwner));
         assertEquals(0, hitPoints(game, target));
-        assertEquals(12, hitPoints(game, attacker));
+        assertEquals(300, attacker.getProgression().getExperience());
+        assertEquals(List.of("dagger", "healing-potion"), attacker.getInventory());
+        assertEquals(18, hitPoints(game, attacker));
         assertEquals(12, target.getHealthPoints().getCurrent());
+    }
+
+    @Test
+    void levelingUpPreservesDamageAndTheNextEliminationRewardsTheWinnerAgain() {
+        game.damage(attacker.getHeroId(), 4);
+        game.damage(target.getHeroId(), 10);
+        game.damage(thirdHero.getHeroId(), 10);
+        AttackHeroUseCase useCase = useCase(new DieRoll(20, 8), new DieRoll(4, 1),
+                new DieRoll(20, 8), new DieRoll(4, 1));
+
+        attackWith(useCase);
+
+        assertEquals(2, attacker.getProgression().getLevel());
+        assertEquals(300, attacker.getProgression().getExperience());
+        assertEquals(18, attacker.getHealthPoints().getMaximum());
+        Participant leveledUp = game.findParticipant(attacker.getHeroId()).orElseThrow();
+        assertEquals(18, leveledUp.getMaxHitPoints());
+        assertEquals(14, leveledUp.getCurrentHitPoints());
+
+        Output lastAttack = useCase.execute(attacker.getHeroId(), thirdHero.getHeroId(), attackerOwner);
+
+        assertEquals("FINISHED", lastAttack.gameState());
+        assertEquals(600, attacker.getProgression().getExperience());
+        assertEquals(18, hitPoints(game, attacker));
+        assertEquals(List.of("dagger", "healing-potion", "healing-potion"), attacker.getInventory());
+    }
+
+    @Test
+    void theRewardCanBeUsedAsAHealingPotion() {
+        game.damage(target.getHeroId(), 10);
+        attackWith(useCase(new DieRoll(20, 8), new DieRoll(4, 1)));
+
+        attacker.takeDamage(6);
+        int healed = attacker.useItem(equipment.findById("healing-potion").orElseThrow(), sides -> 2);
+
+        assertEquals(6, healed);
+        assertEquals(List.of("dagger"), attacker.getInventory());
+    }
+
+    @Test
+    void aFullInventoryOnlyPreventsThePotionReward() {
+        for (int i = 0; i < 9; i++) {
+            attacker.addItemToInventory("Objet " + i);
+        }
+        List<String> inventory = attacker.getInventory();
+        game.damage(target.getHeroId(), 10);
+
+        attackWith(useCase(new DieRoll(20, 8), new DieRoll(4, 1)));
+
+        assertEquals(inventory, attacker.getInventory());
+        assertEquals(300, attacker.getProgression().getExperience());
+        assertEquals(18, hitPoints(game, attacker));
+        assertTrue(game.isEliminated(target.getHeroId()));
+    }
+
+    @Test
+    void concurrentLethalAttacksRewardTheEliminationOnlyOnce() throws Exception {
+        game.damage(target.getHeroId(), 10);
+        CyclicBarrier start = new CyclicBarrier(2);
+        Callable<Boolean> attempt = () -> {
+            AttackHeroUseCase useCase = useCase(new DieRoll(20, 8), new DieRoll(4, 1));
+            start.await(5, TimeUnit.SECONDS);
+            try {
+                attackWith(useCase);
+                return true;
+            } catch (InvalidAttackException refused) {
+                assertEquals(Reason.HERO_ELIMINATED, refused.getReason());
+                return false;
+            }
+        };
+
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var first = executor.submit(attempt);
+            var second = executor.submit(attempt);
+            assertNotEquals(first.get(), second.get());
+        }
+        assertEquals(300, attacker.getProgression().getExperience());
+        assertEquals(List.of("dagger", "healing-potion"), attacker.getInventory());
     }
 
     private Output attackWith(AttackHeroUseCase useCase) {
@@ -152,7 +243,8 @@ class AttackHeroUseCaseTest {
     private AttackHeroUseCase useCase(DieRoll... rolls) {
         var results = List.of(rolls).iterator();
         var stats = new HeroModuleCombatStatsProvider(new GetHeroCombatStatsUseCase(heroes));
-        return new AttackHeroUseCase(games, stats, sides -> {
+        var rewards = new HeroModuleRewardWriter(new RewardHeroUseCase(heroes));
+        return new AttackHeroUseCase(games, stats, rewards, sides -> {
             assertTrue(results.hasNext(), "Un dé a été lancé alors qu'aucun jet n'était prévu.");
             DieRoll next = results.next();
             assertEquals(next.sides(), sides);

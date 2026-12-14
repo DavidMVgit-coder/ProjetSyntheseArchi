@@ -125,7 +125,13 @@ class HeroAttackApiHttpTest {
         JsonNode finishedGame = JSON.readTree(response.body());
         assertEquals("FINISHED", finishedGame.path("state").asText());
         assertEquals(attacker.getHeroId().toString(), finishedGame.path("winnerHeroId").asText());
+        assertEquals(300, attacker.getProgression().getExperience());
+        assertEquals(List.of("dagger", "healing-potion"), attacker.getInventory());
         assertEquals(2, finishedGame.path("heroes").size());
+        JsonNode winner = finishedGame.path("heroes").get(0);
+        assertEquals(attacker.getHeroId().toString(), winner.path("id").asText());
+        assertEquals(2, winner.path("level").asInt());
+        assertEquals(18, winner.path("hitPoints").path("max").asInt());
         for (JsonNode hero : finishedGame.path("heroes")) {
             JsonNode hitPoints = hero.path("hitPoints");
             assertTrue(hitPoints.path("max").asInt() > 0);

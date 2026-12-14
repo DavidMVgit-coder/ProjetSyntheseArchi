@@ -10,6 +10,7 @@ import game.application.createGame.CreateGameUseCase;
 import game.application.getGame.GetGameUseCase;
 import game.application.port.GameRepository;
 import game.infrastructure.HeroModuleCombatStatsProvider;
+import game.infrastructure.HeroModuleRewardWriter;
 import game.infrastructure.HeroModuleStatsProvider;
 import game.infrastructure.InMemoryGameRepository;
 import hero.api.EquipmentResource;
@@ -21,6 +22,7 @@ import hero.application.getHero.GetHeroUseCase;
 import hero.application.listEquipment.ListEquipmentUseCase;
 import hero.application.port.CombatStatus;
 import hero.application.port.HeroRepository;
+import hero.application.rewardHero.RewardHeroUseCase;
 import hero.application.useItem.UseItemUseCase;
 import hero.domain.Dice;
 import hero.infrastructure.GameModuleCombatStatus;
@@ -96,7 +98,8 @@ public class ApiConfiguration extends ResourceConfig {
         HeroModuleStatsProvider heroStatsProvider = new HeroModuleStatsProvider(getHeroUseCase);
         CreateGameUseCase createGameUseCase = new CreateGameUseCase(gameRepository, heroStatsProvider);
         AttackHeroUseCase attackHeroUseCase = new AttackHeroUseCase(gameRepository,
-                new HeroModuleCombatStatsProvider(new GetHeroCombatStatsUseCase(repository)), dice::roll);
+                new HeroModuleCombatStatsProvider(new GetHeroCombatStatsUseCase(repository)),
+                new HeroModuleRewardWriter(new RewardHeroUseCase(repository)), dice::roll);
         InMemoryEquipmentCatalog equipmentCatalog = new InMemoryEquipmentCatalog();
         PlayerRepository playerRepository = new InMemoryPlayerRepository();
         PasswordHasher passwordHasher = new Argon2PasswordHasher();

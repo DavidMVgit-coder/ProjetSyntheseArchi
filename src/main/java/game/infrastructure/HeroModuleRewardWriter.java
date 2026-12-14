@@ -18,6 +18,7 @@ public final class HeroModuleRewardWriter implements HeroRewardWriter {
     @Override
     public EliminationReward rewardElimination(UUID heroId) {
         RewardHeroUseCase.Output reward = rewardHeroUseCase.execute(heroId);
-        return new EliminationReward(reward.experienceGained(), reward.hitPointsGained(), reward.potionAdded());
+        return new EliminationReward(reward.experienceGained(), reward.hitPointsGained(),
+                reward.itemGained().map(item -> new EliminationReward.Item(item.id(), item.name())));
     }
 }

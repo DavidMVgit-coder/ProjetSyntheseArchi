@@ -120,7 +120,7 @@ public final class Game {
         }
         applyDamage(target, injured);
         // H9 rapporte les PV du coup décisif, avant la récupération de fin de partie.
-        return new AttackResult(roll.hit(), roll.critical(), roll.damage(), injured.getCurrentHitPoints(), status, reward);
+        return new AttackResult(roll, injured, status, reward);
     }
 
     private Participant requireParticipant(UUID heroId) {
@@ -161,7 +161,6 @@ public final class Game {
         return Optional.ofNullable(winnerHeroId);
     }
 
-    public record AttackResult(boolean hit, boolean critical, int damage, int targetCurrentHitPoints,
-                               GameStatus gameState, EliminationReward reward) {
+    public record AttackResult(WeaponAttack.Roll roll, Participant target, GameStatus gameState, EliminationReward reward) {
     }
 }

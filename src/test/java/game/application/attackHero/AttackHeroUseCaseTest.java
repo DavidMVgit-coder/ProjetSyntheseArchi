@@ -33,6 +33,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -65,9 +66,19 @@ class AttackHeroUseCaseTest {
         AttackHeroUseCase useCase = useCase(new DieRoll(20, 8), new DieRoll(4, 2),
                 new DieRoll(20, 8), new DieRoll(4, 3));
 
-        assertEquals(new Output(true, false, 4, 8, "IN_PROGRESS"), attackWith(useCase));
+        Output first = attackWith(useCase);
+        assertEquals("HIT", first.outcome());
+        assertEquals(4, first.damage());
+        assertEquals(8, first.targetCurrentHitPoints());
+        assertFalse(first.targetDefeated());
+        assertEquals(0, first.experienceGained());
+        assertTrue(first.itemGained().isEmpty());
         assertEquals(8, hitPoints(game, target));
-        assertEquals(new Output(true, false, 5, 3, "IN_PROGRESS"), attackWith(useCase));
+        Output second = attackWith(useCase);
+        assertEquals("HIT", second.outcome());
+        assertEquals(5, second.damage());
+        assertEquals(3, second.targetCurrentHitPoints());
+        assertEquals("IN_PROGRESS", second.gameState());
         assertEquals(3, hitPoints(games.findById(game.getId()).orElseThrow(), target));
         assertEquals(0, attacker.getProgression().getExperience());
         assertEquals(List.of("dagger"), attacker.getInventory());
@@ -77,7 +88,11 @@ class AttackHeroUseCaseTest {
 
     @Test
     void aMissLeavesTheTargetsHealthIntact() {
-        assertEquals(new Output(false, false, 0, 12, "IN_PROGRESS"), attackWith(useCase(new DieRoll(20, 7))));
+        Output miss = attackWith(useCase(new DieRoll(20, 7)));
+        assertEquals("MISS", miss.outcome());
+        assertEquals(0, miss.damage());
+        assertEquals(12, miss.targetCurrentHitPoints());
+        assertEquals("IN_PROGRESS", miss.gameState());
         assertEquals(12, hitPoints(game, target));
     }
 
@@ -144,8 +159,18 @@ class AttackHeroUseCaseTest {
         AttackHeroUseCase useCase = useCase(new DieRoll(20, 8), new DieRoll(4, 4),
                 new DieRoll(20, 20), new DieRoll(4, 4), new DieRoll(4, 4));
 
-        assertEquals(new Output(true, false, 6, 6, "IN_PROGRESS"), attackWith(useCase));
-        assertEquals(new Output(true, true, 10, 0, "IN_PROGRESS"), attackWith(useCase));
+        Output first = attackWith(useCase);
+        assertEquals("HIT", first.outcome());
+        assertEquals(6, first.damage());
+        assertEquals(6, first.targetCurrentHitPoints());
+        Output elimination = attackWith(useCase);
+        assertEquals("CRITICAL_HIT", elimination.outcome());
+        assertEquals(10, elimination.damage());
+        assertEquals(0, elimination.targetCurrentHitPoints());
+        assertTrue(elimination.targetDefeated());
+        assertEquals("IN_PROGRESS", elimination.gameState());
+        assertEquals(300, elimination.experienceGained());
+        assertEquals(new Output.Item("healing-potion", "Potion de soin"), elimination.itemGained().orElseThrow());
         assertTrue(game.getWinnerHeroId().isEmpty());
         assertTrue(new CheckHeroEliminationUseCase(games).isEliminatedFromOngoingGame(target.getHeroId()));
         assertRefusal(Reason.HERO_ELIMINATED, () -> attackWith(useCase));
@@ -178,6 +203,8 @@ class AttackHeroUseCaseTest {
         Output lastAttack = useCase.execute(attacker.getHeroId(), thirdHero.getHeroId(), attackerOwner);
 
         assertEquals("FINISHED", lastAttack.gameState());
+        assertEquals(thirdHero.getHeroId(), lastAttack.targetId());
+        assertEquals(300, lastAttack.experienceGained());
         assertEquals(600, attacker.getProgression().getExperience());
         assertEquals(18, hitPoints(game, attacker));
         assertEquals(List.of("dagger", "healing-potion", "healing-potion"), attacker.getInventory());
@@ -203,8 +230,10 @@ class AttackHeroUseCaseTest {
         List<String> inventory = attacker.getInventory();
         game.damage(target.getHeroId(), 10);
 
-        attackWith(useCase(new DieRoll(20, 8), new DieRoll(4, 1)));
+        Output elimination = attackWith(useCase(new DieRoll(20, 8), new DieRoll(4, 1)));
 
+        assertTrue(elimination.itemGained().isEmpty());
+        assertEquals(300, elimination.experienceGained());
         assertEquals(inventory, attacker.getInventory());
         assertEquals(300, attacker.getProgression().getExperience());
         assertEquals(18, hitPoints(game, attacker));
@@ -243,7 +272,7 @@ class AttackHeroUseCaseTest {
     private AttackHeroUseCase useCase(DieRoll... rolls) {
         var results = List.of(rolls).iterator();
         var stats = new HeroModuleCombatStatsProvider(new GetHeroCombatStatsUseCase(heroes));
-        var rewards = new HeroModuleRewardWriter(new RewardHeroUseCase(heroes));
+        var rewards = new HeroModuleRewardWriter(new RewardHeroUseCase(heroes, equipment));
         return new AttackHeroUseCase(games, stats, rewards, sides -> {
             assertTrue(results.hasNext(), "Un dé a été lancé alors qu'aucun jet n'était prévu.");
             DieRoll next = results.next();

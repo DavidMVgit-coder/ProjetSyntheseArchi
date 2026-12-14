@@ -5,11 +5,13 @@ import game.application.port.HeroCombatStatsProvider;
 import game.application.port.HeroCombatStatsProvider.CombatStats;
 import game.application.port.HeroRewardWriter;
 import game.domain.Game;
+import game.domain.Participant;
 import game.domain.WeaponAttack;
 import game.domain.exception.InvalidAttackException;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.IntUnaryOperator;
 
@@ -36,8 +38,7 @@ public final class AttackHeroUseCase {
                 () -> equippedWeapon(attacker).roll(dice, attacker.strengthModifier(), attacker.dexterityModifier(),
                         target.armorClass()),
                 () -> rewards.rewardElimination(attackerId));
-        return new Output(result.hit(), result.critical(), result.damage(), result.targetCurrentHitPoints(),
-                result.gameState().name());
+        return Output.from(attackerId, result);
     }
 
     private CombatStats requireHero(UUID heroId) {
@@ -70,7 +71,22 @@ public final class AttackHeroUseCase {
                 .orElseThrow(() -> new InvalidAttackException(InvalidAttackException.Reason.UNKNOWN_WEAPON));
     }
 
-    public record Output(boolean hit, boolean critical, int damage, int targetCurrentHitPoints, String gameState) {
+    public record Output(UUID attackerId, UUID targetId, int roll, int attackTotal, int targetArmorClass,
+                         String outcome, int damage, int targetCurrentHitPoints, int targetMaxHitPoints,
+                         boolean targetDefeated, int experienceGained, Optional<Item> itemGained, String gameState) {
+
+        private static Output from(UUID attackerId, Game.AttackResult result) {
+            WeaponAttack.Roll roll = result.roll();
+            Participant target = result.target();
+            return new Output(attackerId, target.getHeroId(), roll.naturalRoll(), roll.attackTotal(),
+                    roll.targetArmorClass(), roll.outcome().name(), roll.damage(), target.getCurrentHitPoints(),
+                    target.getMaxHitPoints(), target.isEliminated(), result.reward().experienceGained(),
+                    result.reward().itemGained().map(item -> new Item(item.id(), item.name())),
+                    result.gameState().name());
+        }
+
+        public record Item(String id, String name) {
+        }
     }
 
     public static final class HeroNotFoundException extends RuntimeException {

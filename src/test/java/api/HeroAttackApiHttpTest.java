@@ -2,6 +2,7 @@ package api;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import game.application.checkElimination.CheckHeroEliminationUseCase;
 import game.domain.Game;
 import game.domain.Participant;
@@ -29,6 +30,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.net.URI;
@@ -97,8 +99,8 @@ class HeroAttackApiHttpTest {
     void successfulAttacksReturnTheDamageAndTrackTheHealthInTheGame() throws Exception {
         rolls.addAll(List.of(new DieRoll(20, 8), new DieRoll(4, 2), new DieRoll(20, 8), new DieRoll(4, 3)));
 
-        assertResult(attack(attacker, target, attackerPlayer), true, false, 4, 8, "IN_PROGRESS");
-        assertResult(attack(attacker, target, attackerPlayer), true, false, 5, 3, "IN_PROGRESS");
+        assertResult(attack(attacker, target, attackerPlayer), expectedAttack(8, 12, "HIT", 4, 8));
+        assertResult(attack(attacker, target, attackerPlayer), expectedAttack(8, 12, "HIT", 5, 3));
 
         assertEquals(3, hitPointsInGame(target));
         HttpResponse<String> profile = client.send(HttpRequest.newBuilder(baseUri.resolve("heroes/" + target.getHeroId()))
@@ -112,8 +114,13 @@ class HeroAttackApiHttpTest {
         rolls.addAll(List.of(new DieRoll(20, 8), new DieRoll(4, 4),
                 new DieRoll(20, 20), new DieRoll(4, 4), new DieRoll(4, 4)));
 
-        assertResult(attack(attacker, target, attackerPlayer), true, false, 6, 6, "IN_PROGRESS");
-        assertResult(attack(attacker, target, attackerPlayer), true, true, 10, 0, "FINISHED");
+        assertResult(attack(attacker, target, attackerPlayer), expectedAttack(8, 12, "HIT", 6, 6));
+        ObjectNode expected = expectedAttack(20, 24, "CRITICAL_HIT", 10, 0)
+                .put("targetDefeated", true)
+                .put("experienceGained", 300)
+                .put("gameState", "FINISHED");
+        expected.putObject("itemGained").put("id", "healing-potion").put("name", "Potion de soin");
+        assertResult(attack(attacker, target, attackerPlayer), expected);
         assertError(attack(attacker, target, attackerPlayer), 409, "HERO_NOT_IN_GAME");
 
         HttpRequest request = HttpRequest.newBuilder(baseUri.resolve("games/" + game.getId().value()))
@@ -139,12 +146,28 @@ class HeroAttackApiHttpTest {
         }
     }
 
-    @Test
-    void aMissReturns200AndLeavesTheTargetsHealthIntact() throws Exception {
-        rolls.add(new DieRoll(20, 1));
+    @ParameterizedTest
+    @CsvSource({"1, 5, CRITICAL_MISS", "7, 11, MISS"})
+    void aMissReturns200AndLeavesTheTargetsHealthIntact(int roll, int total, String outcome) throws Exception {
+        rolls.add(new DieRoll(20, roll));
 
-        assertResult(attack(attacker, target, attackerPlayer), false, false, 0, 12, "IN_PROGRESS");
+        assertResult(attack(attacker, target, attackerPlayer), expectedAttack(roll, total, outcome, 0, 12));
         assertEquals(12, hitPointsInGame(target));
+    }
+
+    @Test
+    void anEliminationWithAFullInventoryReportsExperienceAndANullItem() throws Exception {
+        for (int i = 0; i < 9; i++) {
+            attacker.addItemToInventory("Objet " + i);
+        }
+        game.damage(target.getHeroId(), 10);
+        rolls.addAll(List.of(new DieRoll(20, 8), new DieRoll(4, 1)));
+
+        ObjectNode expected = expectedAttack(8, 12, "HIT", 3, 0)
+                .put("targetDefeated", true)
+                .put("experienceGained", 300)
+                .put("gameState", "FINISHED");
+        assertResult(attack(attacker, target, attackerPlayer), expected);
     }
 
     @Test
@@ -238,12 +261,26 @@ class HeroAttackApiHttpTest {
         return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
-    private static void assertResult(HttpResponse<String> response, boolean hit, boolean critical, int damage,
-            int hitPoints, String gameState) throws Exception {
+    private ObjectNode expectedAttack(int roll, int attackTotal, String outcome, int damage, int currentHitPoints) {
+        ObjectNode expected = JSON.createObjectNode()
+                .put("attackerId", attacker.getHeroId().toString())
+                .put("targetId", target.getHeroId().toString())
+                .put("roll", roll)
+                .put("attackTotal", attackTotal)
+                .put("targetArmorClass", 12)
+                .put("outcome", outcome)
+                .put("damage", damage)
+                .put("targetDefeated", false)
+                .put("experienceGained", 0)
+                .putNull("itemGained")
+                .put("gameState", "IN_PROGRESS");
+        expected.putObject("targetHitPoints").put("current", currentHitPoints).put("max", 12);
+        return expected;
+    }
+
+    private static void assertResult(HttpResponse<String> response, JsonNode expected) throws Exception {
         assertEquals(200, response.statusCode(), response.body());
         assertTrue(response.headers().firstValue("Content-Type").orElseThrow().startsWith("application/json"));
-        JsonNode expected = JSON.createObjectNode().put("hit", hit).put("critical", critical).put("damage", damage)
-                .put("targetCurrentHitPoints", hitPoints).put("gameState", gameState);
         assertEquals(expected, JSON.readTree(response.body()));
     }
 

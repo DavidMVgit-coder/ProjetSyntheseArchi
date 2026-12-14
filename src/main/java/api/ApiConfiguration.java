@@ -97,10 +97,10 @@ public class ApiConfiguration extends ResourceConfig {
         GetHeroUseCase getHeroUseCase = new GetHeroUseCase(repository);
         HeroModuleStatsProvider heroStatsProvider = new HeroModuleStatsProvider(getHeroUseCase);
         CreateGameUseCase createGameUseCase = new CreateGameUseCase(gameRepository, heroStatsProvider);
+        InMemoryEquipmentCatalog equipmentCatalog = new InMemoryEquipmentCatalog();
         AttackHeroUseCase attackHeroUseCase = new AttackHeroUseCase(gameRepository,
                 new HeroModuleCombatStatsProvider(new GetHeroCombatStatsUseCase(repository)),
-                new HeroModuleRewardWriter(new RewardHeroUseCase(repository)), dice::roll);
-        InMemoryEquipmentCatalog equipmentCatalog = new InMemoryEquipmentCatalog();
+                new HeroModuleRewardWriter(new RewardHeroUseCase(repository, equipmentCatalog)), dice::roll);
         PlayerRepository playerRepository = new InMemoryPlayerRepository();
         PasswordHasher passwordHasher = new Argon2PasswordHasher();
 

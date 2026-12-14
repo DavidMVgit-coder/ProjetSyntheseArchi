@@ -25,6 +25,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.security.Principal;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -141,7 +142,7 @@ class GetGameApiHttpTest {
                 .POST(HttpRequest.BodyPublishers.ofString(body)), token);
         assertEquals(201, response.statusCode(), response.body());
         JsonNode hero = JSON.readTree(response.body());
-        heroCatalog.add(new HeroSummary(UUID.fromString(hero.path("id").asText()), name, owner));
+        heroCatalog.add(new HeroSummary(UUID.fromString(hero.path("id").asText()), name, Optional.ofNullable(owner)));
         return hero;
     }
 

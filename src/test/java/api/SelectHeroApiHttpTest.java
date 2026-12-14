@@ -22,6 +22,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.security.Principal;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -38,13 +39,14 @@ class SelectHeroApiHttpTest {
     private HttpServer server;
     private HttpClient client;
     private String baseUrl;
+    private InMemoryHeroCatalog heroCatalog;
 
     @BeforeEach
     void startApi() {
-        InMemoryHeroCatalog heroCatalog = new InMemoryHeroCatalog();
-        heroCatalog.add(new HeroSummary(ALICE_HERO, "Thorin", ALICE));
-        heroCatalog.add(new HeroSummary(BOB_HERO, "Eldrin", BOB));
-        heroCatalog.add(new HeroSummary(HERO_IN_GAME, "Aria", ALICE));
+        heroCatalog = new InMemoryHeroCatalog();
+        heroCatalog.add(new HeroSummary(ALICE_HERO, "Thorin", Optional.of(ALICE)));
+        heroCatalog.add(new HeroSummary(BOB_HERO, "Eldrin", Optional.of(BOB)));
+        heroCatalog.add(new HeroSummary(HERO_IN_GAME, "Aria", Optional.of(ALICE)));
         InMemoryActiveGames activeGames = new InMemoryActiveGames();
         activeGames.add(HERO_IN_GAME);
 
@@ -70,9 +72,26 @@ class SelectHeroApiHttpTest {
 
         assertEquals(200, response.statusCode(), response.body());
         JsonNode lobby = JSON.readTree(response.body());
+        assertEquals("OPEN", lobby.path("state").asText());
         JsonNode player = lobby.path("players").get(0);
         assertEquals(ALICE.toString(), player.path("playerId").asText());
-        assertEquals(ALICE_HERO.toString(), player.path("heroId").asText());
+        assertEquals(ALICE_HERO.toString(), player.path("hero").path("id").asText());
+        assertEquals("Thorin", player.path("hero").path("name").asText());
+    }
+
+    @Test
+    void selectingAnotherHeroReplacesThePreviousSelection() throws Exception {
+        UUID secondHeroId = UUID.fromString("44444444-4444-4444-4444-444444444444");
+        heroCatalog.add(new HeroSummary(secondHeroId, "Lyra", Optional.of(ALICE)));
+        String lobbyId = createLobby("alice");
+
+        assertEquals(200, selectHero(lobbyId, ALICE, "{\"heroId\": \"" + ALICE_HERO + "\"}", "alice").statusCode());
+        HttpResponse<String> response = selectHero(lobbyId, ALICE, "{\"heroId\": \"" + secondHeroId + "\"}", "alice");
+
+        assertEquals(200, response.statusCode(), response.body());
+        JsonNode player = JSON.readTree(response.body()).path("players").get(0);
+        assertEquals(secondHeroId.toString(), player.path("hero").path("id").asText());
+        assertEquals("Lyra", player.path("hero").path("name").asText());
     }
 
     @Test
@@ -135,6 +154,15 @@ class SelectHeroApiHttpTest {
         HttpResponse<String> response = selectHero(lobbyId, BOB, "{\"heroId\": \"" + BOB_HERO + "\"}", "bob");
 
         assertError(response, 404, "PLAYER_NOT_IN_LOBBY");
+    }
+
+    @Test
+    void anUnauthenticatedRequestGets401() throws Exception {
+        String lobbyId = createLobby("alice");
+
+        HttpResponse<String> response = selectHero(lobbyId, ALICE, "{\"heroId\": \"" + ALICE_HERO + "\"}", null);
+
+        assertError(response, 401, "NOT_AUTHENTICATED");
     }
 
     private String createLobby(String token) throws Exception {

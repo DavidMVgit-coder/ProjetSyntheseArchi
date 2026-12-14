@@ -43,12 +43,12 @@ import lobby.application.leaveLobby.LeaveLobbyUseCase;
 import lobby.application.listLobbies.ListLobbiesUseCase;
 import lobby.application.port.ActiveGames;
 import lobby.application.port.HeroCatalog;
+import lobby.application.port.HeroSummary;
 import lobby.application.port.LobbyRepository;
 import lobby.application.selectHero.SelectHeroUseCase;
 import lobby.application.startGame.StartGameUseCase;
 import lobby.infrastructure.GameModuleLauncher;
 import lobby.infrastructure.GameModuleActiveGames;
-import lobby.infrastructure.InMemoryHeroCatalog;
 import lobby.infrastructure.InMemoryLobbyRepository;
 import org.glassfish.hk2.utilities.binding.AbstractBinder;
 import org.glassfish.jersey.jackson.JacksonFeature;
@@ -66,6 +66,8 @@ import player.infrastructure.Argon2PasswordHasher;
 import player.infrastructure.InMemoryPlayerRepository;
 import player.infrastructure.InMemoryTokenService;
 
+import java.util.Optional;
+
 public class ApiConfiguration extends ResourceConfig {
 
     public ApiConfiguration() {
@@ -73,9 +75,19 @@ public class ApiConfiguration extends ResourceConfig {
     }
 
     private ApiConfiguration(GameRepository gameRepository) {
-        this(new InMemoryHeroRepository(), new InMemoryHeroCatalog(),
+        this(new InMemoryHeroRepository(), gameRepository);
+    }
+
+    private ApiConfiguration(HeroRepository heroRepository, GameRepository gameRepository) {
+        this(heroRepository,
+                heroId -> heroRepository.fetchById(heroId)
+                        .map(hero -> new HeroSummary(
+                                hero.getHeroId(),
+                                hero.getName().getValue(),
+                                Optional.ofNullable(hero.getOwnerId().orElse(null)))),
                 new GameModuleActiveGames(new CheckHeroInGameUseCase(gameRepository)),
-                new InMemoryLobbyRepository(), gameRepository);
+                new InMemoryLobbyRepository(),
+                gameRepository);
     }
 
     public ApiConfiguration(HeroCatalog heroCatalog, ActiveGames activeGames) {
@@ -87,23 +99,23 @@ public class ApiConfiguration extends ResourceConfig {
     }
 
     public ApiConfiguration(HeroRepository repository, HeroCatalog heroCatalog, ActiveGames activeGames,
-            LobbyRepository lobbyRepository) {
+                            LobbyRepository lobbyRepository) {
         this(repository, heroCatalog, activeGames, lobbyRepository, new InMemoryGameRepository());
     }
 
     private ApiConfiguration(HeroRepository repository, HeroCatalog heroCatalog, ActiveGames activeGames,
-            LobbyRepository lobbyRepository, GameRepository gameRepository) {
+                             LobbyRepository lobbyRepository, GameRepository gameRepository) {
         this(repository, heroCatalog, activeGames, lobbyRepository, gameRepository,
                 new GameModuleCombatStatus(new CheckHeroEliminationUseCase(gameRepository)));
     }
 
     public ApiConfiguration(HeroRepository repository, HeroCatalog heroCatalog, ActiveGames activeGames,
-            LobbyRepository lobbyRepository, GameRepository gameRepository, CombatStatus combatStatus) {
+                            LobbyRepository lobbyRepository, GameRepository gameRepository, CombatStatus combatStatus) {
         this(repository, heroCatalog, activeGames, lobbyRepository, gameRepository, combatStatus, new RandomDice());
     }
 
     ApiConfiguration(HeroRepository repository, HeroCatalog heroCatalog, ActiveGames activeGames,
-            LobbyRepository lobbyRepository, GameRepository gameRepository, CombatStatus combatStatus, Dice dice) {
+                     LobbyRepository lobbyRepository, GameRepository gameRepository, CombatStatus combatStatus, Dice dice) {
         property(ServerProperties.WADL_FEATURE_DISABLE, true);
         GetHeroUseCase getHeroUseCase = new GetHeroUseCase(repository);
         HeroModuleStatsProvider heroStatsProvider = new HeroModuleStatsProvider(getHeroUseCase);
@@ -138,7 +150,8 @@ public class ApiConfiguration extends ResourceConfig {
                 bind(new LeaveLobbyUseCase(lobbyRepository)).to(LeaveLobbyUseCase.class);
                 bind(new ListLobbiesUseCase(lobbyRepository)).to(ListLobbiesUseCase.class);
                 bind(new GetLobbyUseCase(lobbyRepository, lobbyOutputMapper)).to(GetLobbyUseCase.class);
-                bind(new SelectHeroUseCase(lobbyRepository, heroCatalog, activeGames)).to(SelectHeroUseCase.class);
+                bind(new SelectHeroUseCase(lobbyRepository, heroCatalog, activeGames, lobbyOutputMapper))
+                        .to(SelectHeroUseCase.class);
                 bind(new StartGameUseCase(lobbyRepository, new GameModuleLauncher(createGameUseCase)))
                         .to(StartGameUseCase.class);
                 bind(new GetGameUseCase(gameRepository, heroStatsProvider)).to(GetGameUseCase.class);
@@ -160,6 +173,5 @@ public class ApiConfiguration extends ResourceConfig {
         register(ApiExceptionHandler.class);
         register(JsonConfiguration.class);
         register(JacksonFeature.withoutExceptionMappers());
-
     }
 }

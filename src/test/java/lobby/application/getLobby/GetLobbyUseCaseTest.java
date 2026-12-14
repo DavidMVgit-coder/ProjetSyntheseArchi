@@ -47,7 +47,7 @@ class GetLobbyUseCaseTest {
     void showsTheHeroSelectedByAPlayer() {
         UUID hostId = UUID.randomUUID();
         UUID heroId = UUID.randomUUID();
-        heroCatalog.add(new HeroSummary(heroId, "Thorin", hostId));
+        heroCatalog.add(new HeroSummary(heroId, "Thorin", Optional.of(hostId)));
         Lobby lobby = new Lobby(hostId);
         lobby.selectHero(hostId, heroId);
         repository.create(lobby);

@@ -1,9 +1,11 @@
 package hero.api;
 
+import hero.application.getEquipment.GetEquipmentUseCase;
 import hero.application.listEquipment.ListEquipmentUseCase;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 
@@ -14,10 +16,12 @@ import java.util.List;
 public final class EquipmentResource {
 
     private final ListEquipmentUseCase listEquipmentUseCase;
+    private final GetEquipmentUseCase getEquipmentUseCase;
 
     @Inject
-    public EquipmentResource(ListEquipmentUseCase listEquipmentUseCase) {
+    public EquipmentResource(ListEquipmentUseCase listEquipmentUseCase, GetEquipmentUseCase getEquipmentUseCase) {
         this.listEquipmentUseCase = listEquipmentUseCase;
+        this.getEquipmentUseCase = getEquipmentUseCase;
     }
 
     @GET
@@ -25,5 +29,11 @@ public final class EquipmentResource {
         return listEquipmentUseCase.execute().stream()
                 .map(EquipmentResponse::from)
                 .toList();
+    }
+
+    @GET
+    @Path("/{equipmentId}")
+    public EquipmentResponse getById(@PathParam("equipmentId") String equipmentId) {
+        return EquipmentResponse.from(getEquipmentUseCase.execute(equipmentId));
     }
 }

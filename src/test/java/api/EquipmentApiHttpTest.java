@@ -3,6 +3,7 @@ package api;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import hero.api.EquipmentResource;
+import hero.application.getEquipment.GetEquipmentUseCase;
 import hero.application.listEquipment.ListEquipmentUseCase;
 import hero.application.port.EquipmentCatalog;
 import org.glassfish.grizzly.http.server.HttpServer;
@@ -28,19 +29,21 @@ import static org.mockito.Mockito.when;
 class EquipmentApiHttpTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();
+    private static final String EQUIPMENT_PATH = "/equipment";
+    private static final String DAGGER_JSON = """
+            {"id":"dagger","name":"Dague","type":"WEAPON","damageDie":"1d4","ability":"DEXTERITY"}
+            """;
 
     @Test
     void returnsTheEquipmentCatalogAsJson() throws Exception {
-        HttpResponse<String> response = getEquipment(new ApiConfiguration());
+        HttpResponse<String> response = getEquipment(new ApiConfiguration(), EQUIPMENT_PATH);
 
         assertEquals(200, response.statusCode(), response.body());
         assertTrue(response.headers().firstValue("Content-Type").orElseThrow().startsWith("application/json"));
         JsonNode equipment = JSON.readTree(response.body());
         assertTrue(equipment.isArray());
         assertEquals(9, equipment.size());
-        assertContains(equipment, """
-                {"id":"dagger","name":"Dague","type":"WEAPON","damageDie":"1d4","ability":"DEXTERITY"}
-                """);
+        assertContains(equipment, DAGGER_JSON);
         assertContains(equipment, """
                 {"id":"longsword","name":"Épée longue","type":"WEAPON","damageDie":"1d8","ability":"STRENGTH"}
                 """);
@@ -67,13 +70,35 @@ class EquipmentApiHttpTest {
             @Override
             protected void configure() {
                 bind(new ListEquipmentUseCase(emptyCatalog)).to(ListEquipmentUseCase.class);
+                bind(new GetEquipmentUseCase(emptyCatalog)).to(GetEquipmentUseCase.class);
             }
         });
 
-        HttpResponse<String> response = getEquipment(configuration);
+        HttpResponse<String> response = getEquipment(configuration, EQUIPMENT_PATH);
 
         assertEquals(200, response.statusCode(), response.body());
         assertEquals(JSON.readTree("[]"), JSON.readTree(response.body()));
+    }
+
+    @Test
+    void returnsTheSameEquipmentDetailsAsTheCatalog() throws Exception {
+        HttpResponse<String> response = getEquipment(new ApiConfiguration(), EQUIPMENT_PATH + "/dagger");
+
+        assertEquals(200, response.statusCode(), response.body());
+        assertTrue(response.headers().firstValue("Content-Type").orElseThrow().startsWith("application/json"));
+        assertEquals(JSON.readTree(DAGGER_JSON), JSON.readTree(response.body()));
+    }
+
+    @Test
+    void returns404ForAnUnknownEquipmentId() throws Exception {
+        String path = EQUIPMENT_PATH + "/unknown";
+        HttpResponse<String> response = getEquipment(new ApiConfiguration(), path);
+
+        assertEquals(404, response.statusCode(), response.body());
+        JsonNode error = JSON.readTree(response.body());
+        assertEquals(404, error.path("status").asInt());
+        assertEquals("EQUIPMENT_NOT_FOUND", error.path("code").asText());
+        assertEquals(path, error.path("path").asText());
     }
 
     private void assertContains(JsonNode equipment, String expectedJson) throws Exception {
@@ -82,11 +107,11 @@ class EquipmentApiHttpTest {
                 "Équipement absent du catalogue : " + expectedJson);
     }
 
-    private HttpResponse<String> getEquipment(ResourceConfig configuration) throws Exception {
+    private HttpResponse<String> getEquipment(ResourceConfig configuration, String path) throws Exception {
         HttpServer server = GrizzlyHttpServerFactory.createHttpServer(URI.create("http://127.0.0.1:0/"), configuration);
         try (HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()) {
             int port = server.getListeners().iterator().next().getPort();
-            HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/equipment"))
+            HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
                     .timeout(Duration.ofSeconds(5))
                     .GET()
                     .build();

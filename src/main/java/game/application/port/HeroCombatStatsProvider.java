@@ -7,6 +7,7 @@ public interface HeroCombatStatsProvider {
 
     Optional<CombatStats> findById(UUID heroId);
 
-    record CombatStats(Optional<String> weaponId, int strengthModifier, int dexterityModifier, int armorClass) {
+    record CombatStats(Optional<UUID> ownerId, Optional<String> weaponId, int strengthModifier,
+                       int dexterityModifier, int armorClass) {
     }
 }

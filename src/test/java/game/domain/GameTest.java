@@ -10,6 +10,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GameTest {
 
@@ -101,11 +102,94 @@ class GameTest {
     }
 
     @Test
+    void aGameIsPlayedFreeForAllWithoutAWinnerWhileInProgress() {
+        Game game = new Game(ID, LOBBY, participants(3));
+
+        assertEquals(GameMode.FREE_FOR_ALL, game.getMode());
+        assertTrue(game.isInProgress());
+        assertTrue(game.getWinnerHeroId().isEmpty());
+    }
+
+    @Test
+    void damageLowersTheHitPointsOfTheTargetOnly() {
+        List<Participant> participants = participants(2);
+        Game game = new Game(ID, LOBBY, participants);
+
+        game.damage(participants.get(1).getHeroId(), 4);
+
+        assertEquals(10, hitPointsOf(game, participants.get(0)));
+        assertEquals(7, hitPointsOf(game, participants.get(1)));
+    }
+
+    @Test
+    void hitPointsNeverGoBelowZeroAndAHeroAtZeroIsEliminated() {
+        List<Participant> participants = participants(3);
+        Game game = new Game(ID, LOBBY, participants);
+        UUID target = participants.get(0).getHeroId();
+
+        game.damage(target, 99);
+
+        assertEquals(0, hitPointsOf(game, participants.get(0)));
+        assertTrue(game.isEliminated(target));
+        assertTrue(game.isInProgress());
+    }
+
+    @Test
+    void theGameEndsWhenASingleHeroIsStillStandingAndThatHeroWins() {
+        List<Participant> participants = participants(3);
+        Game game = new Game(ID, LOBBY, participants);
+
+        game.damage(participants.get(0).getHeroId(), 99);
+        game.damage(participants.get(2).getHeroId(), 99);
+
+        assertEquals(GameStatus.FINISHED, game.getStatus());
+        assertFalse(game.isInProgress());
+        assertEquals(participants.get(1).getHeroId(), game.getWinnerHeroId().orElseThrow());
+    }
+
+    @Test
+    void atTheEndEveryHeroRecoversAllItsHitPointsAndIsNoLongerEliminated() {
+        List<Participant> participants = participants(2);
+        Game game = new Game(ID, LOBBY, participants);
+        UUID loser = participants.get(0).getHeroId();
+
+        game.damage(participants.get(1).getHeroId(), 3);
+        game.damage(loser, 99);
+
+        for (Participant participant : game.getParticipants()) {
+            assertEquals(participant.getMaxHitPoints(), participant.getCurrentHitPoints());
+        }
+        assertFalse(game.isEliminated(loser));
+    }
+
+    @Test
+    void noMoreAttacksArePossibleOnceTheGameIsFinished() {
+        List<Participant> participants = participants(2);
+        Game game = new Game(ID, LOBBY, participants);
+        game.damage(participants.get(0).getHeroId(), 99);
+
+        assertThrows(InvalidGameException.class, () -> game.damage(participants.get(1).getHeroId(), 1));
+    }
+
+    @Test
+    void damageMustTargetAParticipantAndCannotBeNegative() {
+        List<Participant> participants = participants(2);
+        Game game = new Game(ID, LOBBY, participants);
+
+        assertThrows(InvalidGameException.class, () -> game.damage(UUID.randomUUID(), 1));
+        assertThrows(IllegalArgumentException.class, () -> game.damage(participants.get(0).getHeroId(), -1));
+    }
+
+    @Test
     void aGameIdFollowsTheGNumberFormat() {
         assertEquals("g-5", GameId.fromSequence(5).value());
         assertThrows(InvalidGameException.class, () -> new GameId("5"));
         assertThrows(InvalidGameException.class, () -> new GameId("g-0"));
         assertThrows(InvalidGameException.class, () -> new GameId(null));
+    }
+
+    private static int hitPointsOf(Game game, Participant participant) {
+        return game.findParticipant(participant.getHeroId()).orElseThrow().getCurrentHitPoints();
     }
 
     private static List<Participant> participants(int count) {

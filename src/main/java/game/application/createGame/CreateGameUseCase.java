@@ -31,7 +31,7 @@ public class CreateGameUseCase {
         Game game = new Game(repository.nextId(), command.lobbyId(), participants);
         repository.create(game);
 
-        return GameOutputMapper.toOutput(game);
+        return GameOutputMapper.toOutput(game, heroStatsProvider);
     }
 
     private Participant toParticipant(CreateGameCommand.Seat seat) {

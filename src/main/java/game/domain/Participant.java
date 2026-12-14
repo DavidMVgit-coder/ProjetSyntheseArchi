@@ -35,7 +35,18 @@ public final class Participant {
     }
 
     Participant withDamage(int damage) {
+        if (damage == 0) {
+            return this;
+        }
         return new Participant(playerId, heroId, heroName, Math.max(0, currentHitPoints - damage), maxHitPoints);
+    }
+
+    Participant withAdditionalHitPoints(int gain) {
+        return new Participant(playerId, heroId, heroName, currentHitPoints + gain, maxHitPoints + gain);
+    }
+
+    Participant restored() {
+        return new Participant(playerId, heroId, heroName, maxHitPoints, maxHitPoints);
     }
 
     public boolean isEliminated() {

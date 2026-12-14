@@ -11,11 +11,10 @@ public enum WeaponAttack {
     MACE("mace", 6, false),
     DAGGER("dagger", 4, true),
     BOW("bow", 8, true),
-    STAFF("staff", 6, false);
+    STAFF("staff", 6, false),
+    FISTS(null, 4, false);
 
     private static final int ATTACK_DIE_SIDES = 20;
-    private static final int CRITICAL_MISS = 1;
-    private static final int CRITICAL_HIT = 20;
     private static final int PROFICIENCY_BONUS = 2;
 
     private final String equipmentId;
@@ -29,28 +28,43 @@ public enum WeaponAttack {
     }
 
     public static Optional<WeaponAttack> findById(String equipmentId) {
-        return Arrays.stream(values()).filter(weapon -> weapon.equipmentId.equals(equipmentId)).findFirst();
+        return Arrays.stream(values())
+                .filter(weapon -> weapon.equipmentId != null && weapon.equipmentId.equals(equipmentId))
+                .findFirst();
     }
 
     public Roll roll(IntUnaryOperator dice, int strengthModifier, int dexterityModifier, int targetArmorClass) {
         int modifier = usesDexterity ? dexterityModifier : strengthModifier;
         int naturalRoll = dice.applyAsInt(ATTACK_DIE_SIDES);
-        boolean critical = naturalRoll == CRITICAL_HIT;
         int attackTotal = naturalRoll + modifier + PROFICIENCY_BONUS;
-        if (naturalRoll == CRITICAL_MISS || (!critical && attackTotal < targetArmorClass)) {
-            return new Roll(false, false, 0);
+        Outcome outcome = switch (naturalRoll) {
+            case 1 -> Outcome.CRITICAL_MISS;
+            case ATTACK_DIE_SIDES -> Outcome.CRITICAL_HIT;
+            default -> attackTotal >= targetArmorClass ? Outcome.HIT : Outcome.MISS;
+        };
+        if (outcome.isMiss()) {
+            return new Roll(naturalRoll, attackTotal, targetArmorClass, outcome, 0);
         }
 
         int damage = dice.applyAsInt(damageDieSides) + modifier;
-        if (critical) {
+        if (outcome == Outcome.CRITICAL_HIT) {
             damage += dice.applyAsInt(damageDieSides);
         }
-        return new Roll(true, critical, Math.max(0, damage));
+        return new Roll(naturalRoll, attackTotal, targetArmorClass, outcome, Math.max(0, damage));
     }
 
-    public record Roll(boolean hit, boolean critical, int damage) {
+    public enum Outcome {
+        HIT, MISS, CRITICAL_HIT, CRITICAL_MISS;
+
+        private boolean isMiss() {
+            return this == MISS || this == CRITICAL_MISS;
+        }
+    }
+
+    public record Roll(int naturalRoll, int attackTotal, int targetArmorClass, Outcome outcome, int damage) {
         public Roll {
-            if (damage < 0 || (!hit && (critical || damage > 0))) {
+            if (naturalRoll < 1 || naturalRoll > ATTACK_DIE_SIDES || outcome == null
+                    || damage < 0 || (outcome.isMiss() && damage > 0)) {
                 throw new IllegalArgumentException("Le résultat du jet d'attaque est invalide.");
             }
         }

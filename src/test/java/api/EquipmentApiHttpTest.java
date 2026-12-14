@@ -30,10 +30,9 @@ class EquipmentApiHttpTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String EQUIPMENT_PATH = "/equipment";
-    private static final JsonNode DAGGER = JSON.createObjectNode()
-            .put("id", "dagger")
-            .put("name", "Dague")
-            .put("type", "WEAPON");
+    private static final String DAGGER_JSON = """
+            {"id":"dagger","name":"Dague","type":"WEAPON","damageDie":"1d4","ability":"DEXTERITY"}
+            """;
 
     @Test
     void returnsTheEquipmentCatalogAsJson() throws Exception {
@@ -44,7 +43,21 @@ class EquipmentApiHttpTest {
         JsonNode equipment = JSON.readTree(response.body());
         assertTrue(equipment.isArray());
         assertEquals(9, equipment.size());
-        assertTrue(StreamSupport.stream(equipment.spliterator(), false).anyMatch(DAGGER::equals));
+        assertContains(equipment, DAGGER_JSON);
+        assertContains(equipment, """
+                {"id":"longsword","name":"Épée longue","type":"WEAPON","damageDie":"1d8","ability":"STRENGTH"}
+                """);
+        assertContains(equipment, """
+                {"id":"leather-armor","name":"Armure de cuir","type":"ARMOR","category":"LIGHT",
+                 "baseArmorClass":11,"ability":"DEXTERITY"}
+                """);
+        assertContains(equipment, """
+                {"id":"chain-mail","name":"Armure de mailles","type":"ARMOR","category":"HEAVY",
+                 "baseArmorClass":16,"ability":null}
+                """);
+        assertContains(equipment, """
+                {"id":"healing-potion","name":"Potion de soin","type":"POTION","healing":"2d4 + 2"}
+                """);
     }
 
     @Test
@@ -73,7 +86,7 @@ class EquipmentApiHttpTest {
 
         assertEquals(200, response.statusCode(), response.body());
         assertTrue(response.headers().firstValue("Content-Type").orElseThrow().startsWith("application/json"));
-        assertEquals(DAGGER, JSON.readTree(response.body()));
+        assertEquals(JSON.readTree(DAGGER_JSON), JSON.readTree(response.body()));
     }
 
     @Test
@@ -86,6 +99,12 @@ class EquipmentApiHttpTest {
         assertEquals(404, error.path("status").asInt());
         assertEquals("EQUIPMENT_NOT_FOUND", error.path("code").asText());
         assertEquals(path, error.path("path").asText());
+    }
+
+    private void assertContains(JsonNode equipment, String expectedJson) throws Exception {
+        JsonNode expected = JSON.readTree(expectedJson);
+        assertTrue(StreamSupport.stream(equipment.spliterator(), false).anyMatch(expected::equals),
+                "Équipement absent du catalogue : " + expectedJson);
     }
 
     private HttpResponse<String> getEquipment(ResourceConfig configuration, String path) throws Exception {

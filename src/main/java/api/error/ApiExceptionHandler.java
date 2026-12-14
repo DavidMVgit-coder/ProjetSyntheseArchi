@@ -4,6 +4,8 @@ import api.security.AuthenticationRequiredException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import game.api.InvalidAttackRequestException;
 import game.application.attackHero.AttackHeroUseCase;
+import game.application.getGame.GameAccessDeniedException;
+import game.application.getGame.GameNotFoundException;
 import game.domain.exception.InvalidAttackException;
 import hero.application.InvalidHeroInputException;
 import hero.application.getHero.HeroNotFoundException;
@@ -104,6 +106,12 @@ public class ApiExceptionHandler implements ExceptionMapper<Exception> {
         if (exception instanceof AuthenticationRequiredException) {
             return error(Response.Status.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", exception.getMessage());
         }
+        if (exception instanceof GameNotFoundException) {
+            return error(Response.Status.NOT_FOUND, "GAME_NOT_FOUND", exception.getMessage());
+        }
+        if (exception instanceof GameAccessDeniedException) {
+            return error(Response.Status.FORBIDDEN, "FORBIDDEN", exception.getMessage());
+        }
         if (exception instanceof PlayerAlreadyInOpenLobbyException) {
             return error(Response.Status.CONFLICT, "PLAYER_ALREADY_IN_OPEN_LOBBY", exception.getMessage());
         }
@@ -164,6 +172,9 @@ public class ApiExceptionHandler implements ExceptionMapper<Exception> {
         if (exception instanceof HeroNotFoundException || exception instanceof AttackHeroUseCase.HeroNotFoundException) {
             return error(Response.Status.NOT_FOUND, "HERO_NOT_FOUND", exception.getMessage());
         }
+        if (exception instanceof AttackHeroUseCase.TargetNotFoundException) {
+            return error(Response.Status.NOT_FOUND, "TARGET_NOT_FOUND", exception.getMessage());
+        }
         if (exception instanceof InvalidAttackException attackException) {
             return attackError(attackException);
         }
@@ -195,12 +206,13 @@ public class ApiExceptionHandler implements ExceptionMapper<Exception> {
     private Response attackError(InvalidAttackException exception) {
         String message = exception.getMessage();
         return switch (exception.getReason()) {
-            case SAME_HERO -> error(Response.Status.BAD_REQUEST, "INVALID_REQUEST", message);
-            case DIFFERENT_GAMES -> error(Response.Status.CONFLICT, "HEROES_NOT_IN_SAME_GAME", message);
+            case SAME_HERO -> error(UNPROCESSABLE_ENTITY, "INVALID_TARGET", message);
+            case HERO_NOT_IN_GAME -> error(Response.Status.CONFLICT, "HERO_NOT_IN_GAME", message);
+            case DIFFERENT_GAMES -> error(Response.Status.CONFLICT, "TARGET_NOT_IN_SAME_GAME", message);
             case AMBIGUOUS_GAME -> error(Response.Status.CONFLICT, "AMBIGUOUS_GAME", message);
             case ATTACKER_NOT_OWNED -> error(Response.Status.FORBIDDEN, "FORBIDDEN", message);
-            case HERO_ELIMINATED -> error(Response.Status.CONFLICT, "HERO_OUT_OF_COMBAT", message);
-            case NO_WEAPON -> error(Response.Status.CONFLICT, "WEAPON_NOT_EQUIPPED", message);
+            case ATTACKER_ELIMINATED -> error(Response.Status.CONFLICT, "HERO_OUT_OF_COMBAT", message);
+            case TARGET_ELIMINATED -> error(Response.Status.CONFLICT, "TARGET_OUT_OF_COMBAT", message);
             case UNKNOWN_WEAPON -> error(UNPROCESSABLE_ENTITY, "EQUIPMENT_NOT_ALLOWED", message);
         };
     }

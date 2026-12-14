@@ -17,12 +17,14 @@ public final class GetHeroCombatStatsUseCase {
 
     public Optional<Output> execute(UUID heroId) {
         return heroRepository.fetchById(heroId).map(hero -> new Output(
+                hero.getOwnerId(),
                 hero.getWeaponId(),
                 hero.getCharacteristics().getModifier(Characteristic.STRENGTH),
                 hero.getCharacteristics().getModifier(Characteristic.DEXTERITY),
                 hero.getArmorClass()));
     }
 
-    public record Output(Optional<String> weaponId, int strengthModifier, int dexterityModifier, int armorClass) {
+    public record Output(Optional<UUID> ownerId, Optional<String> weaponId, int strengthModifier,
+                         int dexterityModifier, int armorClass) {
     }
 }

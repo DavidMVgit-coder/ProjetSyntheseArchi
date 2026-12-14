@@ -19,10 +19,12 @@ import jakarta.ws.rs.core.UriInfo;
 import lobby.application.createLobby.CreateLobbyUseCase;
 import lobby.application.getLobby.GetLobbyUseCase;
 import lobby.application.leaveLobby.LeaveLobbyUseCase;
+import lobby.application.listLobbies.ListLobbiesUseCase;
 import lobby.application.selectHero.SelectHeroUseCase;
 import lobby.application.startGame.StartGameUseCase;
 
 import java.net.URI;
+import java.util.List;
 import java.util.UUID;
 
 @Path("/lobbies")
@@ -33,14 +35,32 @@ public class LobbyResource {
     private final LeaveLobbyUseCase leaveLobbyUseCase;
     private final SelectHeroUseCase selectHeroUseCase;
     private final StartGameUseCase startGameUseCase;
+    private final ListLobbiesUseCase listLobbiesUseCase;
+    private final GetLobbyUseCase getLobbyUseCase;
 
     @Inject
     public LobbyResource(CreateLobbyUseCase createLobbyUseCase, LeaveLobbyUseCase leaveLobbyUseCase,
-            SelectHeroUseCase selectHeroUseCase, StartGameUseCase startGameUseCase) {
+            SelectHeroUseCase selectHeroUseCase, StartGameUseCase startGameUseCase,
+            ListLobbiesUseCase listLobbiesUseCase, GetLobbyUseCase getLobbyUseCase) {
         this.createLobbyUseCase = createLobbyUseCase;
         this.leaveLobbyUseCase = leaveLobbyUseCase;
         this.selectHeroUseCase = selectHeroUseCase;
         this.startGameUseCase = startGameUseCase;
+        this.listLobbiesUseCase = listLobbiesUseCase;
+        this.getLobbyUseCase = getLobbyUseCase;
+    }
+
+    @GET
+    public List<LobbySummaryResponse> list(@Context SecurityContext securityContext) {
+        AuthenticatedPlayer.idFrom(securityContext);
+        return listLobbiesUseCase.execute().stream().map(LobbySummaryResponse::from).toList();
+    }
+
+    @GET
+    @Path("/{lobbyId}")
+    public LobbyResponse get(@PathParam("lobbyId") UUID lobbyId, @Context SecurityContext securityContext) {
+        AuthenticatedPlayer.idFrom(securityContext);
+        return LobbyResponse.from(getLobbyUseCase.execute(lobbyId));
     }
 
     @POST

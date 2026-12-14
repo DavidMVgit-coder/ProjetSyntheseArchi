@@ -152,6 +152,9 @@ class LobbyTest {
         Lobby closed = new Lobby(hostId);
         closed.leave(hostId);
         assertFalse(closed.isJoinable());
+    }
+
+    @Test
     void aMemberCanSelectAHero() {
         UUID host = UUID.randomUUID();
         UUID heroId = UUID.randomUUID();

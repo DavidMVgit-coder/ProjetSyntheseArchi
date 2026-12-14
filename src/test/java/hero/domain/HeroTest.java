@@ -116,4 +116,33 @@ class HeroTest {
         }
         return values;
     }
+    @Test
+    void creationModifiersRoundNegativeScoresDown() {
+        assertEquals(-4, Characteristic.calculateModifier(3));
+        assertEquals(-1, Characteristic.calculateModifier(9));
+        assertEquals(3, Characteristic.calculateModifier(16));
+    }
+
+    @Test
+    void creationAppliesDwarfConstitutionBonusBeforeHealth() {
+        Map<Characteristic, Integer> scores = values(10);
+        scores.put(Characteristic.CONSTITUTION, 14);
+        Hero hero = HeroFactory.createHeroLevel1(new HeroName("Thorin"), Species.DWARF, HeroClass.WARRIOR, scores);
+        assertEquals(15, hero.getHealthPoints().getMaximum());
+        assertEquals(15, hero.getHealthPoints().getCurrent());
+    }
+
+    @Test
+    void creationNamesAreCaseInsensitiveValueObjects() {
+        assertEquals(new HeroName("Thorin"), new HeroName("thorin"));
+        assertEquals(new HeroName("Thorin").hashCode(), new HeroName("thorin").hashCode());
+    }
+
+    @Test
+    void creationOrcIntelligenceCanDropToTwo() {
+        var stats = CharacteristicsFactory.create(values(3), Species.ORC);
+        assertEquals(2, stats.getValue(Characteristic.INTELLIGENCE));
+        assertEquals(-4, stats.getModifier(Characteristic.INTELLIGENCE));
+    }
+
 }

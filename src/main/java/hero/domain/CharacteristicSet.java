@@ -7,7 +7,7 @@ public final class CharacteristicSet {
     private final Map<Characteristic, Integer> values;
 
     CharacteristicSet(Map<Characteristic, Integer> values) {
-        this.values = values;
+        this.values = Map.copyOf(values);
     }
 
     public int getValue(Characteristic characteristic) {

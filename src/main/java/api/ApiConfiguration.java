@@ -106,6 +106,8 @@ public class ApiConfiguration extends ResourceConfig {
                 bind(new AddItemToInventoryUseCase(repository)).to(AddItemToInventoryUseCase.class);
                 bind(new CreateLobbyUseCase(lobbyRepository)).to(CreateLobbyUseCase.class);
                 bind(new LeaveLobbyUseCase(lobbyRepository)).to(LeaveLobbyUseCase.class);
+                bind(new ListLobbiesUseCase(lobbyRepository)).to(ListLobbiesUseCase.class);
+                bind(new GetLobbyUseCase(lobbyRepository)).to(GetLobbyUseCase.class);
                 bind(new SelectHeroUseCase(lobbyRepository, heroCatalog, activeGames)).to(SelectHeroUseCase.class);
                 bind(new StartGameUseCase(lobbyRepository, new GameModuleLauncher(createGameUseCase)))
                         .to(StartGameUseCase.class);

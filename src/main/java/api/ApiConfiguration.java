@@ -123,7 +123,7 @@ public class ApiConfiguration extends ResourceConfig {
         register(new AbstractBinder() {
             @Override
             protected void configure() {
-                bind(new CreateHeroUseCase(repository)).to(CreateHeroUseCase.class);
+                bind(new CreateHeroUseCase(repository, equipmentCatalog)).to(CreateHeroUseCase.class);
                 bind(new EquipHeroUseCase(repository, equipmentCatalog)).to(EquipHeroUseCase.class);
                 bind(new ListEquipmentUseCase(equipmentCatalog)).to(ListEquipmentUseCase.class);
                 bind(new GetEquipmentUseCase(equipmentCatalog)).to(GetEquipmentUseCase.class);

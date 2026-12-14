@@ -133,11 +133,12 @@ class GetGameApiHttpTest {
 
     private JsonNode createHero(String name, String species, String heroClass, UUID owner) throws Exception {
         String body = "{\"name\":\"" + name + "\",\"species\":\"" + species + "\",\"heroClass\":\"" + heroClass
-                + "\",\"strength\":12,\"dexterity\":12,\"constitution\":14,\"intelligence\":12,"
-                + "\"wisdom\":12,\"charisma\":10}";
+                + "\",\"abilities\":{\"strength\":12,\"dexterity\":12,\"constitution\":14,\"intelligence\":12,"
+                + "\"wisdom\":12,\"charisma\":10}}";
+        String token = ALICE.equals(owner) ? "alice" : "bob";
         HttpResponse<String> response = send(HttpRequest.newBuilder(URI.create(baseUrl + "/heroes"))
                 .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(body)), null);
+                .POST(HttpRequest.BodyPublishers.ofString(body)), token);
         assertEquals(201, response.statusCode(), response.body());
         JsonNode hero = JSON.readTree(response.body());
         heroCatalog.add(new HeroSummary(UUID.fromString(hero.path("id").asText()), name, owner));

@@ -67,12 +67,12 @@ public final class HeroName {
             return false;
         }
 
-        return value.equals(((HeroName) other).value);
+        return value.equalsIgnoreCase(((HeroName) other).value);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(value);
+        return Objects.hash(value.toLowerCase(java.util.Locale.ROOT));
     }
 
     @Override

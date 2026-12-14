@@ -1,13 +1,6 @@
 package hero.api;
 
-public record CreateHeroRequest(
-        String name,
-        String species,
-        String heroClass,
-        int strength,
-        int dexterity,
-        int constitution,
-        int intelligence,
-        int wisdom,
-        int charisma) {
+public record CreateHeroRequest(String name, String species, String heroClass, Abilities abilities) {
+    public record Abilities(Integer strength, Integer dexterity, Integer constitution,
+                            Integer intelligence, Integer wisdom, Integer charisma) {}
 }

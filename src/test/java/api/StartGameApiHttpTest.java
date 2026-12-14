@@ -58,7 +58,7 @@ class StartGameApiHttpTest {
     @Test
     void theHostStartsTheGameWithTheSelectedHeroesAtFullHealth() throws Exception {
         JsonNode thorin = createHero("Thorin", "DWARF", "WARRIOR", ALICE);
-        JsonNode eldrin = createHero("Eldrin", "ELF", "MAGE", BOB);
+        JsonNode eldrin = createHero("Eldrin", "ELF", "RANGER", BOB);
         String lobbyId = createLobby("alice");
         assertEquals(201, join(lobbyId, "bob").statusCode());
         selectHero(lobbyId, ALICE, thorin, "alice");
@@ -121,7 +121,7 @@ class StartGameApiHttpTest {
     @Test
     void afterTheStartNobodyCanJoinLeaveOrChangeTheirHero() throws Exception {
         String lobbyId = readyLobby();
-        JsonNode otherHero = createHero("Galad", "HUMAN", "CLERIC", BOB);
+        JsonNode otherHero = createHero("Galad", "HUMAN", "WARRIOR", BOB);
         assertEquals(201, startGame(lobbyId, "alice").statusCode());
 
         HttpResponse<String> leave = send(HttpRequest.newBuilder(
@@ -140,7 +140,7 @@ class StartGameApiHttpTest {
 
     private String readyLobby() throws Exception {
         JsonNode thorin = createHero("Thorin", "DWARF", "WARRIOR", ALICE);
-        JsonNode eldrin = createHero("Eldrin", "ELF", "MAGE", BOB);
+        JsonNode eldrin = createHero("Eldrin", "ELF", "RANGER", BOB);
         String lobbyId = createLobby("alice");
         assertEquals(201, join(lobbyId, "bob").statusCode());
         assertEquals(200, selectHero(lobbyId, ALICE, thorin, "alice").statusCode());
@@ -150,11 +150,12 @@ class StartGameApiHttpTest {
 
     private JsonNode createHero(String name, String species, String heroClass, UUID owner) throws Exception {
         String body = "{\"name\":\"" + name + "\",\"species\":\"" + species + "\",\"heroClass\":\"" + heroClass
-                + "\",\"strength\":12,\"dexterity\":12,\"constitution\":14,\"intelligence\":12,"
-                + "\"wisdom\":12,\"charisma\":10}";
+                + "\",\"abilities\":{\"strength\":12,\"dexterity\":12,\"constitution\":14,\"intelligence\":12,"
+                + "\"wisdom\":12,\"charisma\":10}}";
+        String token = ALICE.equals(owner) ? "alice" : "bob";
         HttpResponse<String> response = send(HttpRequest.newBuilder(URI.create(baseUrl + "/heroes"))
                 .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(body)), null);
+                .POST(HttpRequest.BodyPublishers.ofString(body)), token);
         assertEquals(201, response.statusCode(), response.body());
         JsonNode hero = JSON.readTree(response.body());
         heroCatalog.add(new HeroSummary(UUID.fromString(hero.path("id").asText()), name, owner));

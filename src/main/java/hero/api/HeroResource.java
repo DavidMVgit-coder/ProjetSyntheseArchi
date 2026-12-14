@@ -53,8 +53,10 @@ public class HeroResource {
 
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
-    public Response create(CreateHeroRequest request, @Context UriInfo uriInfo) {
-        HeroOutput output = createHeroUseCase.execute(requestMapper.toCommand(request));
+    public Response create(CreateHeroRequest request, @Context UriInfo uriInfo,
+                           @Context SecurityContext securityContext) {
+        UUID ownerId = authenticatedPlayerId(securityContext);
+        HeroOutput output = createHeroUseCase.execute(requestMapper.toCommand(request), ownerId);
         HeroResponse response = responseMapper.toResponse(output);
         return Response.created(uriInfo.getAbsolutePathBuilder()
                         .path("/{id}")

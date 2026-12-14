@@ -80,6 +80,187 @@ class HeroApiHttpTest {
     }
 
     @Test
+    void h1RejectsCreationWithoutAuthentication() throws Exception {
+        HttpResponse<String> response = send(HttpRequest.newBuilder(baseUri.resolve("heroes"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(validHero("Eowyn"))).build());
+        assertError(response, 401, "NOT_AUTHENTICATED", "/heroes");
+        assertTrue(heroRepository.findByOwnerId(ALICE).isEmpty());
+    }
+
+    @Test
+    void h1RejectsMissingAbilitiesWithoutCreatingHero() throws Exception {
+        ObjectNode body = (ObjectNode) JSON.readTree(validHero("Eowyn"));
+        body.remove("abilities");
+        assertError(post(body.toString()), 400, "INVALID_REQUEST", "/heroes");
+        assertTrue(heroRepository.findByOwnerId(ALICE).isEmpty());
+    }
+
+    @Test
+    void h1RejectsMissingAbilityWithoutCreatingHero() throws Exception {
+        ObjectNode body = (ObjectNode) JSON.readTree(validHero("Eowyn"));
+        ((ObjectNode) body.path("abilities")).remove("wisdom");
+        assertError(post(body.toString()), 400, "INVALID_REQUEST", "/heroes");
+        assertTrue(heroRepository.findByOwnerId(ALICE).isEmpty());
+    }
+
+    @Test
+    void h1RejectsDuplicateNamesAcrossPlayersIgnoringCase() throws Exception {
+        assertEquals(201, post(validHero("Thorin")).statusCode());
+        HttpResponse<String> response = send(HttpRequest.newBuilder(baseUri.resolve("heroes"))
+                .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer bob")
+                .POST(HttpRequest.BodyPublishers.ofString(validHero("thorin"))).build());
+        assertError(response, 409, "HERO_ALREADY_EXISTS", "/heroes");
+    }
+
+    @Test
+    void h1RejectsUnsupportedHeroClass() throws Exception {
+        ObjectNode body = (ObjectNode) JSON.readTree(validHero("Eowyn"));
+        body.put("heroClass", "MAGE");
+        assertError(post(body.toString()), 400, "INVALID_REQUEST", "/heroes");
+        assertTrue(heroRepository.findByOwnerId(ALICE).isEmpty());
+    }
+
+    @Test
+    void h1AcceptsAccentedNameAndAssignsOwner() throws Exception {
+        HttpResponse<String> response = post(validHero("Éowyn"));
+        assertEquals(201, response.statusCode(), response.body());
+        JsonNode hero = JSON.readTree(response.body());
+        assertEquals("Éowyn", hero.path("name").asText());
+        assertTrue(response.headers().firstValue("Location").orElse("").contains(hero.path("id").asText()));
+        assertEquals(1, JSON.readTree(getWithAuth("heroes", "alice").body()).size());
+        assertEquals(0, JSON.readTree(getWithAuth("heroes", "bob").body()).size());
+    }
+
+    private static ObjectNode h1Body(String name) throws Exception {
+        return (ObjectNode) JSON.readTree(validHero(name));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"A", " Mage", "Mage ", "Mage123", "Thorin!", "Jean  Pierre", "ABCDEFGHIJKLMNOPQRSTUVWXYZABCDE"})
+    void h1RejectsInvalidNames(String name) throws Exception {
+        assertError(post(h1Body(name).toString()), 400, "INVALID_REQUEST", "/heroes");
+        assertTrue(heroRepository.findByOwnerId(ALICE).isEmpty());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Jean Pierre", "Éowyn", "ABCDEFGHIJKLMNOPQRSTUVWXYZABCD"})
+    void h1AcceptsValidNames(String name) throws Exception {
+        assertEquals(201, post(h1Body(name).toString()).statusCode());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"HUMAN", "ELF", "DWARF", "ORC"})
+    void h1AcceptsEverySpecies(String species) throws Exception {
+        ObjectNode body = h1Body("Thorin");
+        body.put("species", species);
+        assertEquals(201, post(body.toString()).statusCode());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"WARRIOR", "RANGER"})
+    void h1AcceptsBothClasses(String heroClass) throws Exception {
+        ObjectNode body = h1Body("Thorin");
+        body.put("heroClass", heroClass);
+        assertEquals(201, post(body.toString()).statusCode());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"})
+    void h1RejectsEveryMissingAbility(String field) throws Exception {
+        ObjectNode body = h1Body("Thorin");
+        ((ObjectNode) body.path("abilities")).remove(field);
+        assertError(post(body.toString()), 400, "INVALID_REQUEST", "/heroes");
+        assertTrue(heroRepository.findByOwnerId(ALICE).isEmpty());
+    }
+
+    @ParameterizedTest
+    @MethodSource("h1InvalidScores")
+    void h1RejectsOutOfRangeAbilities(String field, int score) throws Exception {
+        ObjectNode body = h1Body("Thorin");
+        ((ObjectNode) body.path("abilities")).put(field, score);
+        assertError(post(body.toString()), 400, "INVALID_REQUEST", "/heroes");
+        assertTrue(heroRepository.findByOwnerId(ALICE).isEmpty());
+    }
+
+    static Stream<Arguments> h1InvalidScores() {
+        return Stream.of("strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma")
+                .flatMap(field -> Stream.of(2, 19).map(score -> Arguments.of(field, score)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {3, 18})
+    void h1AcceptsBoundaryAbilityScores(int score) throws Exception {
+        ObjectNode body = h1Body("Thorin");
+        ObjectNode abilities = (ObjectNode) body.path("abilities");
+        for (String field : new String[]{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"}) {
+            abilities.put(field, score);
+        }
+        assertEquals(201, post(body.toString()).statusCode());
+    }
+
+    @Test
+    void h1DoesNotLimitTotalOfSixScores() throws Exception {
+        ObjectNode body = h1Body("Thorin");
+        ObjectNode abilities = (ObjectNode) body.path("abilities");
+        for (String field : new String[]{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"}) {
+            abilities.put(field, 18);
+        }
+        assertEquals(201, post(body.toString()).statusCode());
+    }
+
+    @Test
+    void h1AppliesDwarfBonusAndInitializesWarriorHealthAndProgression() throws Exception {
+        ObjectNode body = h1Body("Thorin");
+        body.put("species", "DWARF");
+        body.put("heroClass", "WARRIOR");
+        ((ObjectNode) body.path("abilities")).put("strength", 15).put("constitution", 14);
+        HttpResponse<String> response = post(body.toString());
+        assertEquals(201, response.statusCode(), response.body());
+        JsonNode hero = JSON.readTree(response.body());
+        assertEquals(16, hero.path("characteristics").path("STRENGTH").asInt());
+        assertEquals(16, hero.path("characteristics").path("CONSTITUTION").asInt());
+        assertEquals(15, hero.path("maxHitPoints").asInt());
+        assertEquals(15, hero.path("currentHitPoints").asInt());
+        assertEquals(1, hero.path("level").asInt());
+        assertEquals(0, hero.path("experience").asInt());
+        assertEquals("longsword", hero.path("weaponId").asText());
+        assertEquals("chain-mail", hero.path("armorId").asText());
+        assertEquals(2, hero.path("inventory").size());
+    }
+
+    @Test
+    void h1CapsSpeciesBonusAtTwenty() throws Exception {
+        ObjectNode body = h1Body("Thorin");
+        body.put("species", "ORC");
+        ((ObjectNode) body.path("abilities")).put("strength", 18).put("intelligence", 3);
+        HttpResponse<String> response = post(body.toString());
+        assertEquals(201, response.statusCode(), response.body());
+        JsonNode stats = JSON.readTree(response.body()).path("characteristics");
+        assertEquals(20, stats.path("STRENGTH").asInt());
+        assertEquals(2, stats.path("INTELLIGENCE").asInt());
+    }
+
+    @Test
+    void h1EquipsRangerWithBowAndLeatherArmor() throws Exception {
+        HttpResponse<String> response = post(validHero("Legolas"));
+        assertEquals(201, response.statusCode(), response.body());
+        JsonNode hero = JSON.readTree(response.body());
+        assertEquals("bow", hero.path("weaponId").asText());
+        assertEquals("leather-armor", hero.path("armorId").asText());
+        assertTrue(hero.path("inventory").toString().contains("bow"));
+        assertTrue(hero.path("inventory").toString().contains("leather-armor"));
+    }
+
+    @Test
+    void h1CreatesMultipleHeroesForSameOwner() throws Exception {
+        assertEquals(201, post(validHero("Aria")).statusCode());
+        assertEquals(201, post(validHero("Luna")).statusCode());
+        assertEquals(2, JSON.readTree(getWithAuth("heroes", "alice").body()).size());
+    }
+
+    @Test
     void createsHeroWithItsLocation() throws Exception {
         HttpResponse<String> created = post(validHero("Aria"));
 
@@ -220,7 +401,11 @@ class HeroApiHttpTest {
     @MethodSource("invalidHeroFields")
     void rejectsInvalidHeroData(String field, Object value) throws Exception {
         ObjectNode request = (ObjectNode) JSON.readTree(validHero("Invalid hero"));
-        request.set(field, JSON.valueToTree(value));
+        if (field.equals("strength")) {
+            ((ObjectNode) request.path("abilities")).set(field, JSON.valueToTree(value));
+        } else {
+            request.set(field, JSON.valueToTree(value));
+        }
 
         assertError(post(JSON.writeValueAsString(request)), 400, "INVALID_REQUEST", "/heroes");
     }
@@ -276,6 +461,7 @@ class HeroApiHttpTest {
     private static HttpResponse<String> post(String body) throws Exception {
         return send(HttpRequest.newBuilder(baseUri.resolve("heroes"))
                 .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer alice")
                 .POST(HttpRequest.BodyPublishers.ofString(body)).build());
     }
 
@@ -318,12 +504,14 @@ class HeroApiHttpTest {
                   "name": "%s",
                   "species": "elf",
                   "heroClass": "ranger",
-                  "strength": 10,
-                  "dexterity": 15,
-                  "constitution": 12,
-                  "intelligence": 13,
-                  "wisdom": 14,
-                  "charisma": 11
+                  "abilities": {
+                    "strength": 10,
+                    "dexterity": 15,
+                    "constitution": 12,
+                    "intelligence": 13,
+                    "wisdom": 14,
+                    "charisma": 11
+                  }
                 }
                 """.formatted(name);
     }

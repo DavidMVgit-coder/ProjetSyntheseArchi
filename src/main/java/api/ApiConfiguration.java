@@ -2,6 +2,7 @@ package api;
 
 import api.error.ApiExceptionHandler;
 import game.application.checkElimination.CheckHeroEliminationUseCase;
+import game.application.checkHeroInGame.CheckHeroInGameUseCase;
 import game.api.GameResource;
 import game.application.createGame.CreateGameUseCase;
 import game.application.getGame.GetGameUseCase;
@@ -32,7 +33,7 @@ import lobby.application.port.LobbyRepository;
 import lobby.application.selectHero.SelectHeroUseCase;
 import lobby.application.startGame.StartGameUseCase;
 import lobby.infrastructure.GameModuleLauncher;
-import lobby.infrastructure.InMemoryActiveGames;
+import lobby.infrastructure.GameModuleActiveGames;
 import lobby.infrastructure.InMemoryHeroCatalog;
 import lobby.infrastructure.InMemoryLobbyRepository;
 import org.glassfish.hk2.utilities.binding.AbstractBinder;
@@ -50,7 +51,13 @@ import player.infrastructure.InMemoryPlayerRepository;
 public class ApiConfiguration extends ResourceConfig {
 
     public ApiConfiguration() {
-        this(new InMemoryHeroCatalog(), new InMemoryActiveGames());
+        this(new InMemoryGameRepository());
+    }
+
+    private ApiConfiguration(GameRepository gameRepository) {
+        this(new InMemoryHeroRepository(), new InMemoryHeroCatalog(),
+                new GameModuleActiveGames(new CheckHeroInGameUseCase(gameRepository)),
+                new InMemoryLobbyRepository(), gameRepository);
     }
 
     public ApiConfiguration(HeroCatalog heroCatalog, ActiveGames activeGames) {

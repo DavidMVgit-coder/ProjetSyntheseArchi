@@ -1,6 +1,6 @@
 package game.api;
 
-import game.application.getGame.GameDetails;
+import game.application.GameOutput;
 
 import java.util.List;
 import java.util.UUID;
@@ -14,7 +14,7 @@ public record GameResponse(String id, UUID lobbyId, String mode, String state, U
     public record HitPoints(int current, int max) {
     }
 
-    public static GameResponse from(GameDetails game) {
+    public static GameResponse from(GameOutput game) {
         List<HeroInGame> heroes = game.heroes().stream()
                 .map(hero -> new HeroInGame(
                         hero.id(),

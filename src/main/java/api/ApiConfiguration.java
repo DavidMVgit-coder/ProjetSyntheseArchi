@@ -139,7 +139,7 @@ public class ApiConfiguration extends ResourceConfig {
                 bind(attackHeroUseCase).to(AttackHeroUseCase.class);
                 bind(listHeroesUseCase).to(ListHeroesUseCase.class);
                 bind(getHeroUseCase).to(GetHeroUseCase.class);
-                bind(new AddItemToInventoryUseCase(repository)).to(AddItemToInventoryUseCase.class);
+                bind(new AddItemToInventoryUseCase(repository, equipmentCatalog)).to(AddItemToInventoryUseCase.class);
                 bind(new CreateLobbyUseCase(lobbyRepository, lobbyOutputMapper)).to(CreateLobbyUseCase.class);
                 bind(new JoinLobbyUseCase(lobbyRepository, lobbyOutputMapper)).to(JoinLobbyUseCase.class);
                 bind(new LeaveLobbyUseCase(lobbyRepository)).to(LeaveLobbyUseCase.class);

@@ -26,7 +26,7 @@ public class Hero {
     private HealthPoints healthPoints;
     private ManaPoints manaPoints;
     private Progression progression;
-    private final List<InventoryEntry> inventory = new ArrayList<>();
+    private final List<String> inventory = new ArrayList<>();
     private String weaponId;
     private String armorId;
 
@@ -99,29 +99,19 @@ public class Hero {
         return ownerId != null && ownerId.equals(playerId);
     }
 
-    public void addToInventory(String equipmentId) {
+    public synchronized void addToInventory(String equipmentId) {
         Objects.requireNonNull(equipmentId, "L'identifiant de l'équipement est obligatoire.");
-        addInventoryEntry(new InventoryEntry(equipmentId, true));
-    }
-
-    public void addItemToInventory(String itemName) {
-        Objects.requireNonNull(itemName, "Le nom de l'objet est obligatoire.");
-        addInventoryEntry(new InventoryEntry(itemName, false));
-    }
-
-    private synchronized void addInventoryEntry(InventoryEntry entry) {
         if (inventory.size() >= INVENTORY_CAPACITY) {
             throw new HeroInventoryFullException();
         }
-        inventory.add(entry);
+        inventory.add(equipmentId);
     }
 
     public synchronized int useItem(Equipment item, Dice dice) {
         Objects.requireNonNull(item, "L'équipement est obligatoire.");
         Objects.requireNonNull(dice, "Les dés sont obligatoires.");
 
-        InventoryEntry entry = new InventoryEntry(item.id(), true);
-        if (!inventory.contains(entry)) {
+        if (!inventory.contains(item.id())) {
             throw new ItemNotInInventoryException(item.id());
         }
         if (item.type() != EquipmentType.POTION) {
@@ -130,7 +120,7 @@ public class Hero {
 
         int before = healthPoints.getCurrent();
         healthPoints = healthPoints.heal(HealingPotion.rollHealing(dice));
-        inventory.remove(entry);
+        inventory.remove(item.id());
 
         return healthPoints.getCurrent() - before;
     }
@@ -148,7 +138,7 @@ public class Hero {
     private synchronized void checkCanEquip(Equipment equipment, EquipmentType expectedType) {
         Objects.requireNonNull(equipment, "L'équipement est obligatoire.");
 
-        if (!inventory.contains(new InventoryEntry(equipment.id(), true))) {
+        if (!inventory.contains(equipment.id())) {
             throw new ItemNotInInventoryException(equipment.id());
         }
 
@@ -175,7 +165,7 @@ public class Hero {
     }
 
     public synchronized List<String> getInventory() {
-        return inventory.stream().map(InventoryEntry::value).toList();
+        return List.copyOf(inventory);
     }
 
     public synchronized Optional<String> getWeaponId() {
@@ -226,8 +216,5 @@ public class Hero {
     public synchronized String toString() {
         return name + " (Niveau " + progression.getLevel() + " " + heroClass + " " + species + ") — "
                 + healthPoints + ", " + manaPoints;
-    }
-
-    private record InventoryEntry(String value, boolean equipment) {
     }
 }

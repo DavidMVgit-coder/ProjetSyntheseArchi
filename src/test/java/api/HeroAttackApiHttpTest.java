@@ -159,7 +159,7 @@ class HeroAttackApiHttpTest {
     @Test
     void anEliminationWithAFullInventoryReportsExperienceAndANullItem() throws Exception {
         for (int i = 0; i < 9; i++) {
-            attacker.addItemToInventory("Objet " + i);
+            attacker.addToInventory("dagger");
         }
         game.damage(target.getHeroId(), 10);
         rolls.addAll(List.of(new DieRoll(20, 8), new DieRoll(4, 1)));

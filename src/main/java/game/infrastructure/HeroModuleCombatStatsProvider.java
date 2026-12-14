@@ -18,6 +18,7 @@ public final class HeroModuleCombatStatsProvider implements HeroCombatStatsProvi
     @Override
     public Optional<CombatStats> findById(UUID heroId) {
         return getHeroCombatStatsUseCase.execute(heroId).map(output -> new CombatStats(
-                output.weaponId(), output.strengthModifier(), output.dexterityModifier(), output.armorClass()));
+                output.ownerId(), output.weaponId(), output.strengthModifier(), output.dexterityModifier(),
+                output.armorClass()));
     }
 }

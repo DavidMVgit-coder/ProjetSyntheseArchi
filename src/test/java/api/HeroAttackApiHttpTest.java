@@ -56,6 +56,7 @@ class HeroAttackApiHttpTest {
     private final UUID attackerPlayer = UUID.randomUUID();
     private final UUID targetPlayer = UUID.randomUUID();
     private final InMemoryHeroRepository heroes = new InMemoryHeroRepository();
+    private final InMemoryGameRepository games = new InMemoryGameRepository();
     private final Deque<DieRoll> rolls = new ConcurrentLinkedDeque<>();
 
     private HttpServer server;
@@ -72,7 +73,6 @@ class HeroAttackApiHttpTest {
         attacker.addToInventory("dagger");
         attacker.equipWeapon(new InMemoryEquipmentCatalog().findById("dagger").orElseThrow());
 
-        InMemoryGameRepository games = new InMemoryGameRepository();
         game = new Game(games.nextId(), UUID.randomUUID(), List.of(participant(attacker), participant(target)));
         games.create(game);
         ApiConfiguration configuration = new ApiConfiguration(heroes, new InMemoryHeroCatalog(),
@@ -187,7 +187,7 @@ class HeroAttackApiHttpTest {
         UUID unknown = UUID.randomUUID();
 
         assertError(post(unknown.toString(), body(target.getHeroId()), attackerPlayer), 404, "HERO_NOT_FOUND");
-        assertError(post(attacker.getHeroId().toString(), body(unknown), attackerPlayer), 404, "HERO_NOT_FOUND");
+        assertError(post(attacker.getHeroId().toString(), body(unknown), attackerPlayer), 404, "TARGET_NOT_FOUND");
         assertEquals(12, hitPointsInGame(target));
     }
 
@@ -200,9 +200,14 @@ class HeroAttackApiHttpTest {
     }
 
     @Test
-    void anInvalidAttackerIdOrAnAttackOnTheSameHeroReturns400() throws Exception {
+    void anInvalidAttackerIdReturns400() throws Exception {
         assertError(post("not-a-uuid", body(target.getHeroId()), attackerPlayer), 400, "INVALID_REQUEST");
-        assertError(attack(attacker, attacker, attackerPlayer), 400, "INVALID_REQUEST");
+        assertEquals(12, hitPointsInGame(attacker));
+    }
+
+    @Test
+    void anAttackOnTheSameHeroReturns422() throws Exception {
+        assertError(attack(attacker, attacker, attackerPlayer), 422, "INVALID_TARGET");
         assertEquals(12, hitPointsInGame(attacker));
     }
 
@@ -210,8 +215,30 @@ class HeroAttackApiHttpTest {
     void anAttackOnAHeroOutsideTheGameReturns409() throws Exception {
         Hero other = createHero(UUID.randomUUID(), "Galen");
 
-        assertError(attack(attacker, other, attackerPlayer), 409, "HEROES_NOT_IN_SAME_GAME");
+        assertError(attack(attacker, other, attackerPlayer), 409, "TARGET_NOT_IN_SAME_GAME");
         assertEquals(12, hitPointsInGame(target));
+    }
+
+    @Test
+    void ownershipIsCheckedBeforeGameMembership() throws Exception {
+        UUID owner = UUID.randomUUID();
+        Hero outsideGame = createHero(owner, "Galen");
+
+        assertError(attack(outsideGame, target, attackerPlayer), 403, "FORBIDDEN");
+        assertError(attack(outsideGame, target, owner), 409, "HERO_NOT_IN_GAME");
+    }
+
+    @Test
+    void anEliminatedHeroReturnsDifferentErrorsAsAttackerAndTarget() throws Exception {
+        game.damage(target.getHeroId(), 12);
+        Hero third = createHero(UUID.randomUUID(), "Cara");
+        Game nextGame = new Game(games.nextId(), UUID.randomUUID(),
+                List.of(participant(attacker), participant(target), participant(third)));
+        games.create(nextGame);
+        nextGame.damage(target.getHeroId(), 12);
+
+        assertError(attack(attacker, target, attackerPlayer), 409, "TARGET_OUT_OF_COMBAT");
+        assertError(attack(target, attacker, targetPlayer), 409, "HERO_OUT_OF_COMBAT");
     }
 
     @Test

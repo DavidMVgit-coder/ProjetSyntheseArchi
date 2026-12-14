@@ -108,8 +108,11 @@ public final class Game {
         if (!attacker.getPlayerId().equals(playerId)) {
             throw new InvalidAttackException(InvalidAttackException.Reason.ATTACKER_NOT_OWNED);
         }
-        if (attacker.isEliminated() || target.isEliminated()) {
-            throw new InvalidAttackException(InvalidAttackException.Reason.HERO_ELIMINATED);
+        if (attacker.isEliminated()) {
+            throw new InvalidAttackException(InvalidAttackException.Reason.ATTACKER_ELIMINATED);
+        }
+        if (target.isEliminated()) {
+            throw new InvalidAttackException(InvalidAttackException.Reason.TARGET_ELIMINATED);
         }
 
         WeaponAttack.Roll roll = rollAttack.get();
@@ -119,7 +122,6 @@ public final class Game {
             updateParticipant(attacker.withAdditionalHitPoints(reward.hitPointsGained()));
         }
         applyDamage(target, injured);
-        // H9 rapporte les PV du coup décisif, avant la récupération de fin de partie.
         return new AttackResult(roll, injured, status, reward);
     }
 

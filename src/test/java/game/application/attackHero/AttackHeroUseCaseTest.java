@@ -2,6 +2,7 @@ package game.application.attackHero;
 
 import game.application.attackHero.AttackHeroUseCase.HeroNotFoundException;
 import game.application.attackHero.AttackHeroUseCase.Output;
+import game.application.attackHero.AttackHeroUseCase.TargetNotFoundException;
 import game.application.checkElimination.CheckHeroEliminationUseCase;
 import game.domain.Game;
 import game.domain.Participant;
@@ -118,7 +119,7 @@ class AttackHeroUseCaseTest {
         AttackHeroUseCase useCase = useCase();
 
         assertThrows(HeroNotFoundException.class, () -> useCase.execute(unknown, target.getHeroId(), attackerOwner));
-        assertThrows(HeroNotFoundException.class, () -> useCase.execute(attacker.getHeroId(), unknown, attackerOwner));
+        assertThrows(TargetNotFoundException.class, () -> useCase.execute(attacker.getHeroId(), unknown, attackerOwner));
         assertEquals(12, hitPoints(game, target));
     }
 
@@ -150,6 +151,19 @@ class AttackHeroUseCaseTest {
     }
 
     @Test
+    void ownershipIsCheckedBeforeLookingUpTheTarget() {
+        assertRefusal(Reason.ATTACKER_NOT_OWNED,
+                () -> useCase().execute(attacker.getHeroId(), UUID.randomUUID(), targetOwner));
+    }
+
+    @Test
+    void aHeroWithoutAnOwnerCannotAttack() {
+        Hero unowned = createHero(null, "Galen");
+        assertRefusal(Reason.ATTACKER_NOT_OWNED,
+                () -> useCase().execute(unowned.getHeroId(), target.getHeroId(), attackerOwner));
+    }
+
+    @Test
     void ambiguityBetweenTwoSharedGamesPreservesHealthInBothGames() {
         Game anotherGame = createGame(attacker, target);
 
@@ -178,8 +192,8 @@ class AttackHeroUseCaseTest {
         assertEquals(new Output.Item("healing-potion", "Potion de soin"), elimination.itemGained().orElseThrow());
         assertTrue(game.getWinnerHeroId().isEmpty());
         assertTrue(new CheckHeroEliminationUseCase(games).isEliminatedFromOngoingGame(target.getHeroId()));
-        assertRefusal(Reason.HERO_ELIMINATED, () -> attackWith(useCase));
-        assertRefusal(Reason.HERO_ELIMINATED,
+        assertRefusal(Reason.TARGET_ELIMINATED, () -> attackWith(useCase));
+        assertRefusal(Reason.ATTACKER_ELIMINATED,
                 () -> useCase.execute(target.getHeroId(), attacker.getHeroId(), targetOwner));
         assertEquals(0, hitPoints(game, target));
         assertEquals(300, attacker.getProgression().getExperience());
@@ -256,7 +270,7 @@ class AttackHeroUseCaseTest {
                 attackWith(useCase);
                 return true;
             } catch (InvalidAttackException refused) {
-                assertEquals(Reason.HERO_ELIMINATED, refused.getReason());
+                assertEquals(Reason.TARGET_ELIMINATED, refused.getReason());
                 return false;
             }
         };

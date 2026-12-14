@@ -19,7 +19,8 @@ public final class InvalidAttackException extends RuntimeException {
         DIFFERENT_GAMES("Les deux héros doivent participer à la même partie en cours."),
         AMBIGUOUS_GAME("Les deux héros participent à plusieurs parties en cours ensemble."),
         ATTACKER_NOT_OWNED("Ce héros appartient à un autre joueur."),
-        HERO_ELIMINATED("Un héros éliminé ne peut ni attaquer ni être ciblé."),
+        ATTACKER_ELIMINATED("Un héros éliminé ne peut pas attaquer."),
+        TARGET_ELIMINATED("La cible est déjà éliminée."),
         UNKNOWN_WEAPON("L'arme équipée ne possède pas de règles d'attaque.");
 
         private final String message;

@@ -31,18 +31,17 @@ public final class AttackHeroUseCase {
     }
 
     public Output execute(UUID attackerId, UUID targetId, UUID authenticatedPlayerId) {
-        CombatStats attacker = requireHero(attackerId);
-        CombatStats target = requireHero(targetId);
+        CombatStats attacker = heroes.findById(attackerId).orElseThrow(() -> new HeroNotFoundException(attackerId));
+        if (attacker.ownerId().filter(authenticatedPlayerId::equals).isEmpty()) {
+            throw new InvalidAttackException(InvalidAttackException.Reason.ATTACKER_NOT_OWNED);
+        }
+        CombatStats target = heroes.findById(targetId).orElseThrow(() -> new TargetNotFoundException(targetId));
         Game game = findSharedGame(attackerId, targetId);
         Game.AttackResult result = game.attack(attackerId, targetId, authenticatedPlayerId,
                 () -> weaponOrFists(attacker).roll(dice, attacker.strengthModifier(), attacker.dexterityModifier(),
                         target.armorClass()),
                 () -> rewards.rewardElimination(attackerId));
         return Output.from(attackerId, result);
-    }
-
-    private CombatStats requireHero(UUID heroId) {
-        return heroes.findById(heroId).orElseThrow(() -> new HeroNotFoundException(heroId));
     }
 
     private Game findSharedGame(UUID attackerId, UUID targetId) {
@@ -92,6 +91,12 @@ public final class AttackHeroUseCase {
     public static final class HeroNotFoundException extends RuntimeException {
         public HeroNotFoundException(UUID heroId) {
             super("Le héros '" + heroId + "' est introuvable.");
+        }
+    }
+
+    public static final class TargetNotFoundException extends RuntimeException {
+        public TargetNotFoundException(UUID targetId) {
+            super("La cible '" + targetId + "' est introuvable.");
         }
     }
 }

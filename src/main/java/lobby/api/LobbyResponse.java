@@ -1,26 +1,23 @@
 package lobby.api;
 
-import lobby.application.createLobby.CreateLobbyOutput;
-import lobby.application.getLobby.GetLobbyOutput;
+import lobby.application.LobbyOutput;
 
 import java.util.List;
 import java.util.UUID;
 
-public record LobbyResponse(
-        UUID id,
-        UUID hostId,
-        List<UUID> memberIds,
-        int capacity,
-        int availableSlots,
-        String status) {
+public record LobbyResponse(UUID id, String state, UUID hostId, List<Player> players, int availableSeats) {
 
-    public static LobbyResponse from(CreateLobbyOutput output) {
-        return new LobbyResponse(output.id(), output.hostId(), output.memberIds(),
-                output.capacity(), output.availableSlots(), output.status());
+    public record Player(UUID playerId, String pseudonym, Hero hero) {
     }
 
-    public static LobbyResponse from(GetLobbyOutput output) {
-        return new LobbyResponse(output.id(), output.hostId(), output.memberIds(),
-                output.capacity(), output.availableSlots(), output.status());
+    public record Hero(UUID id, String name) {
+    }
+
+    public static LobbyResponse from(LobbyOutput output) {
+        List<Player> players = output.players().stream()
+                .map(member -> new Player(member.playerId(), member.pseudonym(),
+                        member.hero() == null ? null : new Hero(member.hero().id(), member.hero().name())))
+                .toList();
+        return new LobbyResponse(output.id(), output.state(), output.hostId(), players, output.availableSeats());
     }
 }

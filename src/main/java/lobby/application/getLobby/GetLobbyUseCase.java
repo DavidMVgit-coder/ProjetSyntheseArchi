@@ -1,6 +1,8 @@
 package lobby.application.getLobby;
 
 import lobby.application.LobbyNotFoundException;
+import lobby.application.LobbyOutput;
+import lobby.application.LobbyOutputMapper;
 import lobby.application.port.LobbyRepository;
 import lobby.domain.Lobby;
 
@@ -10,23 +12,19 @@ import java.util.UUID;
 public class GetLobbyUseCase {
 
     private final LobbyRepository repository;
+    private final LobbyOutputMapper outputMapper;
 
-    public GetLobbyUseCase(LobbyRepository repository) {
+    public GetLobbyUseCase(LobbyRepository repository, LobbyOutputMapper outputMapper) {
         this.repository = Objects.requireNonNull(repository);
+        this.outputMapper = Objects.requireNonNull(outputMapper);
     }
 
-    public GetLobbyOutput execute(UUID lobbyId) {
+    public LobbyOutput execute(UUID lobbyId) {
         Objects.requireNonNull(lobbyId, "L'identifiant du lobby est obligatoire.");
 
         Lobby lobby = repository.findById(lobbyId)
                 .orElseThrow(() -> new LobbyNotFoundException(lobbyId));
 
-        return new GetLobbyOutput(
-                lobby.getId(),
-                lobby.getHostId(),
-                lobby.getMemberIds(),
-                lobby.getCapacity(),
-                lobby.getAvailableSlots(),
-                lobby.getStatus().name());
+        return outputMapper.toOutput(lobby);
     }
 }

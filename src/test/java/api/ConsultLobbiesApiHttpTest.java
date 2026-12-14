@@ -85,9 +85,9 @@ class ConsultLobbiesApiHttpTest {
         JsonNode lobby = JSON.readTree(response.body());
         assertEquals(lobbyId, lobby.path("id").asText());
         assertEquals(ALICE.toString(), lobby.path("hostId").asText());
-        assertEquals(ALICE.toString(), lobby.path("memberIds").get(0).asText());
-        assertEquals(3, lobby.path("availableSlots").asInt());
-        assertEquals("OPEN", lobby.path("status").asText());
+        assertEquals(ALICE.toString(), lobby.path("players").get(0).path("playerId").asText());
+        assertEquals(3, lobby.path("availableSeats").asInt());
+        assertEquals("OPEN", lobby.path("state").asText());
     }
 
     @Test

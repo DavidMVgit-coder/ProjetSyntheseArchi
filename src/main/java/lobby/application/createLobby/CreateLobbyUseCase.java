@@ -1,5 +1,7 @@
 package lobby.application.createLobby;
 
+import lobby.application.LobbyOutput;
+import lobby.application.LobbyOutputMapper;
 import lobby.application.port.LobbyRepository;
 import lobby.domain.Lobby;
 import lobby.domain.exception.PlayerAlreadyInOpenLobbyException;
@@ -10,12 +12,14 @@ import java.util.UUID;
 public class CreateLobbyUseCase {
 
     private final LobbyRepository repository;
+    private final LobbyOutputMapper outputMapper;
 
-    public CreateLobbyUseCase(LobbyRepository repository) {
+    public CreateLobbyUseCase(LobbyRepository repository, LobbyOutputMapper outputMapper) {
         this.repository = Objects.requireNonNull(repository);
+        this.outputMapper = Objects.requireNonNull(outputMapper);
     }
 
-    public synchronized CreateLobbyOutput execute(UUID authenticatedPlayerId) {
+    public synchronized LobbyOutput execute(UUID authenticatedPlayerId) {
         Objects.requireNonNull(authenticatedPlayerId, "L'identifiant de l'hôte est obligatoire.");
 
         if (repository.existsOpenLobbyWithMember(authenticatedPlayerId)) {
@@ -25,12 +29,6 @@ public class CreateLobbyUseCase {
         Lobby lobby = new Lobby(authenticatedPlayerId);
         repository.create(lobby);
 
-        return new CreateLobbyOutput(
-                lobby.getId(),
-                lobby.getHostId(),
-                lobby.getMemberIds(),
-                lobby.getCapacity(),
-                lobby.getAvailableSlots(),
-                lobby.getStatus().name());
+        return outputMapper.toOutput(lobby);
     }
 }

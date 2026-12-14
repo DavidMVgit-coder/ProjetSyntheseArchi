@@ -1,12 +1,17 @@
 package lobby.application.getLobby;
 
 import lobby.application.LobbyNotFoundException;
+import lobby.application.LobbyOutput;
+import lobby.application.LobbyOutputMapper;
+import lobby.application.port.HeroSummary;
 import lobby.application.port.LobbyRepository;
 import lobby.domain.Lobby;
+import lobby.infrastructure.InMemoryHeroCatalog;
 import lobby.infrastructure.InMemoryLobbyRepository;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -15,7 +20,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class GetLobbyUseCaseTest {
 
     private final LobbyRepository repository = new InMemoryLobbyRepository();
-    private final GetLobbyUseCase useCase = new GetLobbyUseCase(repository);
+    private final InMemoryHeroCatalog heroCatalog = new InMemoryHeroCatalog();
+    private final GetLobbyUseCase useCase = new GetLobbyUseCase(repository, new LobbyOutputMapper(
+            playerId -> Optional.of("pseudo-" + playerId), heroCatalog));
 
     @Test
     void returnsTheDetailOfALobby() {
@@ -25,14 +32,29 @@ class GetLobbyUseCaseTest {
         lobby.join(guestId);
         repository.create(lobby);
 
-        GetLobbyOutput output = useCase.execute(lobby.getId());
+        LobbyOutput output = useCase.execute(lobby.getId());
 
         assertEquals(lobby.getId(), output.id());
         assertEquals(hostId, output.hostId());
-        assertEquals(List.of(hostId, guestId), output.memberIds());
-        assertEquals(4, output.capacity());
-        assertEquals(2, output.availableSlots());
-        assertEquals("OPEN", output.status());
+        assertEquals(List.of(
+                new LobbyOutput.Member(hostId, "pseudo-" + hostId, null),
+                new LobbyOutput.Member(guestId, "pseudo-" + guestId, null)), output.players());
+        assertEquals(2, output.availableSeats());
+        assertEquals("OPEN", output.state());
+    }
+
+    @Test
+    void showsTheHeroSelectedByAPlayer() {
+        UUID hostId = UUID.randomUUID();
+        UUID heroId = UUID.randomUUID();
+        heroCatalog.add(new HeroSummary(heroId, "Thorin", hostId));
+        Lobby lobby = new Lobby(hostId);
+        lobby.selectHero(hostId, heroId);
+        repository.create(lobby);
+
+        LobbyOutput output = useCase.execute(lobby.getId());
+
+        assertEquals(new LobbyOutput.SelectedHero(heroId, "Thorin"), output.players().getFirst().hero());
     }
 
     @Test
@@ -43,7 +65,7 @@ class GetLobbyUseCaseTest {
         }
         repository.create(lobby);
 
-        assertEquals(0, useCase.execute(lobby.getId()).availableSlots());
+        assertEquals(0, useCase.execute(lobby.getId()).availableSeats());
     }
 
     @Test

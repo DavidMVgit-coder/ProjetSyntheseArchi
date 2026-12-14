@@ -35,7 +35,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LobbyApiHttpTest {
 
-    private static final int EXPECTED_LOBBY_CAPACITY = 4;
     private static final int EXPECTED_INITIAL_MEMBER_COUNT = 1;
     private static final int EXPECTED_INITIAL_AVAILABLE_SLOTS = 3;
     private static final int HOST_MEMBER_INDEX = 0;
@@ -110,18 +109,35 @@ class LobbyApiHttpTest {
         JsonNode lobby = JSON.readTree(response.body());
         assertEquals(lobby.path("id").asText(), UUID.fromString(lobby.path("id").asText()).toString());
         assertEquals(ALICE.toString(), lobby.path("hostId").asText());
-        assertEquals(EXPECTED_INITIAL_MEMBER_COUNT, lobby.path("memberIds").size());
-        assertEquals(ALICE.toString(), lobby.path("memberIds").get(HOST_MEMBER_INDEX).asText());
-        assertEquals(EXPECTED_LOBBY_CAPACITY, lobby.path("capacity").asInt());
-        assertEquals(EXPECTED_INITIAL_AVAILABLE_SLOTS, lobby.path("availableSlots").asInt());
-        assertEquals("OPEN", lobby.path("status").asText());
+        assertEquals(EXPECTED_INITIAL_MEMBER_COUNT, lobby.path("players").size());
+        JsonNode host = lobby.path("players").get(HOST_MEMBER_INDEX);
+        assertEquals(ALICE.toString(), host.path("playerId").asText());
+        assertTrue(host.path("hero").isNull());
+        assertEquals(EXPECTED_INITIAL_AVAILABLE_SLOTS, lobby.path("availableSeats").asInt());
+        assertEquals("OPEN", lobby.path("state").asText());
+        assertEquals(lobbiesUri + "/" + lobby.path("id").asText(),
+                response.headers().firstValue("Location").orElseThrow());
+        assertFalse(response.body().contains("email"));
+    }
+
+    @Test
+    void showsThePseudonymOfTheHost() throws Exception {
+        String playerId = createPlayer("Aria", "aria@mail.com");
+
+        HttpResponse<String> response = post("player:" + playerId);
+
+        assertEquals(HTTP_CREATED, response.statusCode(), response.body());
+        JsonNode host = JSON.readTree(response.body()).path("players").get(HOST_MEMBER_INDEX);
+        assertEquals(playerId, host.path("playerId").asText());
+        assertEquals("Aria", host.path("pseudonym").asText());
+        assertFalse(response.body().contains("aria@mail.com"));
     }
 
     @Test
     void refusesASecondOpenLobbyForTheSamePlayer() throws Exception {
         assertEquals(HTTP_CREATED, post("alice").statusCode());
 
-        assertError(post("alice"), HTTP_CONFLICT, "PLAYER_ALREADY_IN_OPEN_LOBBY");
+        assertError(post("alice"), HTTP_CONFLICT, "ALREADY_IN_LOBBY");
     }
 
     @Test
@@ -149,7 +165,7 @@ class LobbyApiHttpTest {
         assertEquals(HTTP_CREATED, response.statusCode(), response.body());
         JsonNode lobby = JSON.readTree(response.body());
         assertEquals(ALICE.toString(), lobby.path("hostId").asText());
-        assertEquals(ALICE.toString(), lobby.path("memberIds").get(HOST_MEMBER_INDEX).asText());
+        assertEquals(ALICE.toString(), lobby.path("players").get(HOST_MEMBER_INDEX).path("playerId").asText());
     }
 
     @Test
@@ -178,6 +194,16 @@ class LobbyApiHttpTest {
         return send(request);
     }
 
+    private String createPlayer(String pseudonym, String email) throws Exception {
+        String body = "{\"pseudonym\":\"" + pseudonym + "\",\"email\":\"" + email
+                + "\",\"password\":\"dragon-2026\"}";
+        HttpResponse<String> response = send(HttpRequest.newBuilder(lobbiesUri.resolve("/players"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body)));
+        assertEquals(HTTP_CREATED, response.statusCode(), response.body());
+        return JSON.readTree(response.body()).path("id").asText();
+    }
+
     private HttpResponse<String> send(HttpRequest.Builder request) throws Exception {
         return client.send(request.timeout(REQUEST_TIMEOUT).build(), HttpResponse.BodyHandlers.ofString());
     }
@@ -200,6 +226,7 @@ class LobbyApiHttpTest {
     @Priority(Priorities.AUTHENTICATION)
     private static final class TestAuthenticationFilter implements ContainerRequestFilter {
 
+        private static final String REGISTERED_PLAYER = "Bearer player:";
         private static final Map<String, String> IDENTITIES = Map.of(
                 "Bearer alice", ALICE.toString(),
                 "Bearer bob", BOB.toString(),
@@ -210,7 +237,9 @@ class LobbyApiHttpTest {
         @Override
         public void filter(ContainerRequestContext requestContext) {
             String authorization = requestContext.getHeaderString("Authorization");
-            String playerId = authorization == null ? null : IDENTITIES.get(authorization);
+            String playerId = authorization != null && authorization.startsWith(REGISTERED_PLAYER)
+                    ? authorization.substring(REGISTERED_PLAYER.length())
+                    : authorization == null ? null : IDENTITIES.get(authorization);
             if (playerId == null) {
                 return;
             }

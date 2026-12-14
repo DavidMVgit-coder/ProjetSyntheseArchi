@@ -5,6 +5,7 @@ import player.application.port.PlayerRepository;
 import player.domain.Player;
 
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 public class GetPlayerProfileUseCase {
@@ -18,27 +19,25 @@ public class GetPlayerProfileUseCase {
     public PlayerProfileOutput execute(String requestedPlayerId, UUID authenticatedPlayerId) {
         Objects.requireNonNull(authenticatedPlayerId, "Le joueur authentifié est obligatoire.");
 
-        if (!isOwnProfile(requestedPlayerId, authenticatedPlayerId)) {
+        Player player = parse(requestedPlayerId).flatMap(repository::findById)
+                .orElseThrow(() -> new PlayerNotFoundException(requestedPlayerId));
+        if (!player.getId().equals(authenticatedPlayerId)) {
             throw new ProfileAccessForbiddenException();
         }
-
-        Player player = repository.findById(authenticatedPlayerId)
-                .orElseThrow(() -> new PlayerNotFoundException(authenticatedPlayerId));
-
         return new PlayerProfileOutput(
                 player.getId(),
                 player.getPseudonym().getValue(),
                 player.getEmail().getValue());
     }
 
-    private static boolean isOwnProfile(String requestedPlayerId, UUID authenticatedPlayerId) {
-        if (requestedPlayerId == null) {
-            return false;
+    private static Optional<UUID> parse(String playerId) {
+        if (playerId == null) {
+            return Optional.empty();
         }
         try {
-            return UUID.fromString(requestedPlayerId).equals(authenticatedPlayerId);
+            return Optional.of(UUID.fromString(playerId));
         } catch (IllegalArgumentException notAnId) {
-            return false;
+            return Optional.empty();
         }
     }
 }

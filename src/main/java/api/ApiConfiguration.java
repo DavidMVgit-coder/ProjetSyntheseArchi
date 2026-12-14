@@ -34,6 +34,7 @@ import hero.infrastructure.RandomDice;
 import item.api.HeroInventoryResource;
 import item.application.addItemToInventory.AddItemToInventoryUseCase;
 import lobby.api.LobbyResource;
+import lobby.application.LobbyOutputMapper;
 import lobby.application.createLobby.CreateLobbyUseCase;
 import lobby.application.getLobby.GetLobbyUseCase;
 import lobby.application.leaveLobby.LeaveLobbyUseCase;
@@ -108,6 +109,9 @@ public class ApiConfiguration extends ResourceConfig {
         PlayerRepository playerRepository = new InMemoryPlayerRepository();
         PasswordHasher passwordHasher = new Argon2PasswordHasher();
         ListHeroesUseCase listHeroesUseCase = new ListHeroesUseCase(repository);
+        LobbyOutputMapper lobbyOutputMapper = new LobbyOutputMapper(
+                playerId -> playerRepository.findById(playerId).map(player -> player.getPseudonym().getValue()),
+                heroCatalog);
 
         register(new AbstractBinder() {
             @Override
@@ -122,10 +126,10 @@ public class ApiConfiguration extends ResourceConfig {
                 bind(listHeroesUseCase).to(ListHeroesUseCase.class);
                 bind(getHeroUseCase).to(GetHeroUseCase.class);
                 bind(new AddItemToInventoryUseCase(repository)).to(AddItemToInventoryUseCase.class);
-                bind(new CreateLobbyUseCase(lobbyRepository)).to(CreateLobbyUseCase.class);
+                bind(new CreateLobbyUseCase(lobbyRepository, lobbyOutputMapper)).to(CreateLobbyUseCase.class);
                 bind(new LeaveLobbyUseCase(lobbyRepository)).to(LeaveLobbyUseCase.class);
                 bind(new ListLobbiesUseCase(lobbyRepository)).to(ListLobbiesUseCase.class);
-                bind(new GetLobbyUseCase(lobbyRepository)).to(GetLobbyUseCase.class);
+                bind(new GetLobbyUseCase(lobbyRepository, lobbyOutputMapper)).to(GetLobbyUseCase.class);
                 bind(new SelectHeroUseCase(lobbyRepository, heroCatalog, activeGames)).to(SelectHeroUseCase.class);
                 bind(new StartGameUseCase(lobbyRepository, new GameModuleLauncher(createGameUseCase)))
                         .to(StartGameUseCase.class);

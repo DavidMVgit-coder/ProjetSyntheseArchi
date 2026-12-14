@@ -1,5 +1,7 @@
 package lobby.application.createLobby;
 
+import lobby.application.LobbyOutput;
+import lobby.application.LobbyOutputMapper;
 import lobby.application.port.LobbyRepository;
 import lobby.domain.Lobby;
 import lobby.domain.exception.PlayerAlreadyInOpenLobbyException;
@@ -8,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
@@ -28,7 +31,8 @@ import static org.mockito.Mockito.when;
 
 class CreateLobbyUseCaseTest {
 
-    private static final int EXPECTED_LOBBY_CAPACITY = 4;
+    private static final LobbyOutputMapper MAPPER =
+            new LobbyOutputMapper(playerId -> Optional.of("Aria"), heroId -> Optional.empty());
     private static final int EXPECTED_INITIAL_AVAILABLE_SLOTS = 3;
     private static final int CONCURRENT_CREATION_COUNT = 2;
     private static final int TEST_TIMEOUT_SECONDS = 15;
@@ -37,19 +41,18 @@ class CreateLobbyUseCaseTest {
     @Test
     void createsAndStoresAnOpenLobbyForItsFirstMemberAndHost() {
         LobbyRepository repository = new InMemoryLobbyRepository();
-        CreateLobbyUseCase useCase = new CreateLobbyUseCase(repository);
+        CreateLobbyUseCase useCase = new CreateLobbyUseCase(repository, MAPPER);
         UUID playerId = UUID.randomUUID();
 
-        CreateLobbyOutput output = useCase.execute(playerId);
+        LobbyOutput output = useCase.execute(playerId);
 
         Lobby storedLobby = repository.findById(output.id()).orElseThrow();
         assertEquals(playerId, output.hostId());
-        assertEquals(List.of(playerId), output.memberIds());
-        assertEquals(EXPECTED_LOBBY_CAPACITY, output.capacity());
-        assertEquals(EXPECTED_INITIAL_AVAILABLE_SLOTS, output.availableSlots());
-        assertEquals("OPEN", output.status());
+        assertEquals(List.of(new LobbyOutput.Member(playerId, "Aria", null)), output.players());
+        assertEquals(EXPECTED_INITIAL_AVAILABLE_SLOTS, output.availableSeats());
+        assertEquals("OPEN", output.state());
         assertEquals(output.hostId(), storedLobby.getHostId());
-        assertEquals(output.memberIds(), storedLobby.getMemberIds());
+        assertEquals(List.of(playerId), storedLobby.getMemberIds());
     }
 
     @Test
@@ -57,7 +60,7 @@ class CreateLobbyUseCaseTest {
         LobbyRepository repository = mock(LobbyRepository.class);
         UUID playerId = UUID.randomUUID();
         when(repository.existsOpenLobbyWithMember(playerId)).thenReturn(true);
-        CreateLobbyUseCase useCase = new CreateLobbyUseCase(repository);
+        CreateLobbyUseCase useCase = new CreateLobbyUseCase(repository, MAPPER);
 
         assertThrows(PlayerAlreadyInOpenLobbyException.class, () -> useCase.execute(playerId));
 
@@ -67,13 +70,13 @@ class CreateLobbyUseCaseTest {
     @Test
     void allowsANewLobbyOnceThePreviousOneIsClosed() {
         LobbyRepository repository = new InMemoryLobbyRepository();
-        CreateLobbyUseCase useCase = new CreateLobbyUseCase(repository);
+        CreateLobbyUseCase useCase = new CreateLobbyUseCase(repository, MAPPER);
         UUID playerId = UUID.randomUUID();
         Lobby first = repository.findById(useCase.execute(playerId).id()).orElseThrow();
         first.leave(playerId);
         repository.save(first);
 
-        CreateLobbyOutput second = useCase.execute(playerId);
+        LobbyOutput second = useCase.execute(playerId);
 
         assertNotEquals(first.getId(), second.id());
     }
@@ -81,7 +84,7 @@ class CreateLobbyUseCaseTest {
     @Test
     void rejectsAMissingPlayerBeforeUsingTheRepository() {
         LobbyRepository repository = mock(LobbyRepository.class);
-        CreateLobbyUseCase useCase = new CreateLobbyUseCase(repository);
+        CreateLobbyUseCase useCase = new CreateLobbyUseCase(repository, MAPPER);
 
         assertThrows(NullPointerException.class, () -> useCase.execute(null));
 
@@ -91,7 +94,7 @@ class CreateLobbyUseCaseTest {
     @Test
     @Timeout(TEST_TIMEOUT_SECONDS)
     void acceptsExactlyOneOfTwoConcurrentCreationsForTheSamePlayer() throws Exception {
-        CreateLobbyUseCase useCase = new CreateLobbyUseCase(new InMemoryLobbyRepository());
+        CreateLobbyUseCase useCase = new CreateLobbyUseCase(new InMemoryLobbyRepository(), MAPPER);
         UUID playerId = UUID.randomUUID();
         CyclicBarrier start = new CyclicBarrier(CONCURRENT_CREATION_COUNT);
         ExecutorService executor = Executors.newFixedThreadPool(CONCURRENT_CREATION_COUNT);

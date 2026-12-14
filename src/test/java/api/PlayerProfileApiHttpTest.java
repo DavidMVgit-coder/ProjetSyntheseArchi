@@ -97,6 +97,15 @@ class PlayerProfileApiHttpTest {
     }
 
     @Test
+    void theProfileOfAPlayerThatDoesNotExistGets404() throws Exception {
+        String ariaId = createPlayer("Aria", "aria@mail.com");
+
+        HttpResponse<String> response = getProfile(UUID.randomUUID().toString(), ariaId);
+
+        assertError(response, 404, "PLAYER_NOT_FOUND");
+    }
+
+    @Test
     void anUnauthenticatedRequestGets401() throws Exception {
         String ariaId = createPlayer("Aria", "aria@mail.com");
 

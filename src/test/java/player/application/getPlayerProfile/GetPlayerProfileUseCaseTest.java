@@ -63,12 +63,12 @@ class GetPlayerProfileUseCaseTest {
     }
 
     @Test
-    void anotherIdIsForbiddenEvenIfNoPlayerHasIt() {
-        assertThrows(ProfileAccessForbiddenException.class,
+    void anIdThatNoPlayerHasGetsPlayerNotFound() {
+        assertThrows(PlayerNotFoundException.class,
                 () -> useCase.execute(UUID.randomUUID().toString(), aria.getId()));
-        assertThrows(ProfileAccessForbiddenException.class,
+        assertThrows(PlayerNotFoundException.class,
                 () -> useCase.execute("pas-un-identifiant", aria.getId()));
-        assertThrows(ProfileAccessForbiddenException.class,
+        assertThrows(PlayerNotFoundException.class,
                 () -> useCase.execute(null, aria.getId()));
     }
 

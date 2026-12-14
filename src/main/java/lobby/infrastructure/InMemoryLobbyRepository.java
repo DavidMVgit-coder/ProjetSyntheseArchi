@@ -4,7 +4,9 @@ import lobby.application.port.LobbyRepository;
 import lobby.domain.Lobby;
 import lobby.domain.LobbyStatus;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,6 +23,11 @@ public class InMemoryLobbyRepository implements LobbyRepository {
     @Override
     public synchronized Optional<Lobby> findById(UUID id) {
         return Optional.ofNullable(lobbies.get(id));
+    }
+
+    @Override
+    public synchronized List<Lobby> findAll() {
+        return new ArrayList<>(lobbies.values());
     }
 
     @Override

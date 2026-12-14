@@ -104,6 +104,7 @@ class HeroAttackApiHttpTest {
 
         assertEquals(3, hitPointsInGame(target));
         HttpResponse<String> profile = client.send(HttpRequest.newBuilder(baseUri.resolve("heroes/" + target.getHeroId()))
+                .header("Authorization", "Bearer " + targetPlayer)
                 .timeout(Duration.ofSeconds(5)).GET().build(), HttpResponse.BodyHandlers.ofString());
         assertEquals(200, profile.statusCode(), profile.body());
         assertEquals(12, JSON.readTree(profile.body()).path("currentHitPoints").asInt());

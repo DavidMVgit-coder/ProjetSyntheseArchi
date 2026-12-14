@@ -13,7 +13,6 @@ import hero.application.getHero.InvalidHeroIdException;
 import hero.domain.exception.DomainException;
 import hero.domain.exception.HeroAlreadyExistsException;
 import hero.domain.exception.HeroInventoryFullException;
-import item.application.addItemToInventory.AddItemToInventoryUseCase.InvalidItemNameException;
 import item.domain.exception.InventoryFullException;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotAuthorizedException;
@@ -192,7 +191,6 @@ public class ApiExceptionHandler implements ExceptionMapper<Exception> {
         if (exception instanceof DomainException
                 || exception instanceof InvalidHeroInputException
                 || exception instanceof InvalidAttackRequestException
-                || exception instanceof InvalidItemNameException
                 || exception instanceof InvalidHeroIdException) {
             return error(Response.Status.BAD_REQUEST, "INVALID_REQUEST", exception.getMessage());
         }

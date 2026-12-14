@@ -244,7 +244,7 @@ class AttackHeroUseCaseTest {
     @Test
     void aFullInventoryOnlyPreventsThePotionReward() {
         for (int i = 0; i < 9; i++) {
-            attacker.addItemToInventory("Objet " + i);
+            attacker.addToInventory("dagger");
         }
         List<String> inventory = attacker.getInventory();
         game.damage(target.getHeroId(), 10);

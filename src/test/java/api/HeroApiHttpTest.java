@@ -372,12 +372,16 @@ class HeroApiHttpTest {
 
         HttpResponse<String> added = send(HttpRequest.newBuilder(URI.create(heroLocation + "/inventory"))
                 .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString("{\"name\":\"  Potion de soin  \"}")).build());
-        assertEquals(204, added.statusCode(), added.body());
+                .header("Authorization", "Bearer alice")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"equipmentId\":\"healing-potion\"}")).build());
+        assertEquals(201, added.statusCode(), added.body());
+        assertJson(added);
+        JsonNode updatedHero = JSON.readTree(added.body());
+        assertEquals(JSON.createArrayNode().add("healing-potion"), updatedHero.path("inventory"));
 
         HttpResponse<String> fetched = getWithAuth("heroes/" + sora.getHeroId(), "alice");
         assertEquals(200, fetched.statusCode(), fetched.body());
-        assertEquals(JSON.createArrayNode().add("Potion de soin"), JSON.readTree(fetched.body()).path("inventory"));
+        assertEquals(JSON.readTree(fetched.body()), updatedHero);
     }
 
     @Test

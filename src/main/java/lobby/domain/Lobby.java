@@ -62,6 +62,8 @@ public final class Lobby {
         }
     }
 
+    public boolean isJoinable() {
+        return status == LobbyStatus.OPEN && memberIds.size() < CAPACITY;
     public void selectHero(UUID playerId, UUID heroId) {
         Objects.requireNonNull(heroId, "L'identifiant du héros est obligatoire.");
         if (!memberIds.contains(playerId)) {

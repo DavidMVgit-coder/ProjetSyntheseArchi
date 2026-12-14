@@ -44,41 +44,48 @@ public class Hero {
         this.progression = Objects.requireNonNull(progression);
     }
 
-    public void takeDamage(int damage) {
+    public synchronized void takeDamage(int damage) {
         healthPoints = healthPoints.takeDamage(damage);
     }
 
-    public void heal(int amount) {
+    public synchronized void heal(int amount) {
         healthPoints = healthPoints.heal(amount);
     }
 
-    public boolean isUnconscious() {
+    public synchronized boolean isUnconscious() {
         return healthPoints.isUnconscious();
     }
 
-    public boolean canCastSpell(int manaCost) {
+    public synchronized boolean canCastSpell(int manaCost) {
         return manaPoints.canCast(manaCost);
     }
 
-    public void consumeMana(int manaCost) {
+    public synchronized void consumeMana(int manaCost) {
         manaPoints = manaPoints.consume(manaCost);
     }
 
-    public void regenerateMana(int amount) {
+    public synchronized void regenerateMana(int amount) {
         manaPoints = manaPoints.regenerate(amount);
     }
 
-    public void rest() {
+    public synchronized void rest() {
         healthPoints = healthPoints.restoreFully();
         manaPoints = manaPoints.restoreFully();
     }
 
-    public void gainExperience(int experiencePoints) {
+    public synchronized ExperienceGain rewardElimination() {
+        return gainExperience(Progression.EXPERIENCE_PER_ELIMINATION);
+    }
+
+    public synchronized ExperienceGain gainExperience(int experiencePoints) {
         Progression previous = progression;
-        progression = progression.gainExperience(experiencePoints);
+        progression = previous.gainExperience(experiencePoints);
         int levelsGained = progression.getLevel() - previous.getLevel();
 
-        healthPoints = healthPoints.increaseMaximum(levelsGained * calculateHpGainPerLevel());
+        int hitPointsGained = levelsGained * calculateHpGainPerLevel();
+        healthPoints = healthPoints.increaseMaximum(hitPointsGained);
+
+        return new ExperienceGain(experiencePoints, levelsGained, hitPointsGained, progression.getLevel());
     }
 
     private int calculateHpGainPerLevel() {
@@ -128,12 +135,12 @@ public class Hero {
         return healthPoints.getCurrent() - before;
     }
 
-    public void equipWeapon(Equipment equipment) {
+    public synchronized void equipWeapon(Equipment equipment) {
         checkCanEquip(equipment, EquipmentType.WEAPON);
         weaponId = equipment.id();
     }
 
-    public void equipArmor(Equipment equipment) {
+    public synchronized void equipArmor(Equipment equipment) {
         checkCanEquip(equipment, EquipmentType.ARMOR);
         armorId = equipment.id();
     }
@@ -156,7 +163,7 @@ public class Hero {
         }
     }
 
-    public int getArmorClass() {
+    public synchronized int getArmorClass() {
         int dexterityModifier = characteristics.getModifier(Characteristic.DEXTERITY);
         if ("chain-mail".equals(armorId)) {
             return 16;
@@ -171,11 +178,11 @@ public class Hero {
         return inventory.stream().map(InventoryEntry::value).toList();
     }
 
-    public Optional<String> getWeaponId() {
+    public synchronized Optional<String> getWeaponId() {
         return Optional.ofNullable(weaponId);
     }
 
-    public Optional<String> getArmorId() {
+    public synchronized Optional<String> getArmorId() {
         return Optional.ofNullable(armorId);
     }
 
@@ -203,20 +210,20 @@ public class Hero {
         return characteristics;
     }
 
-    public HealthPoints getHealthPoints() {
+    public synchronized HealthPoints getHealthPoints() {
         return healthPoints;
     }
 
-    public ManaPoints getManaPoints() {
+    public synchronized ManaPoints getManaPoints() {
         return manaPoints;
     }
 
-    public Progression getProgression() {
+    public synchronized Progression getProgression() {
         return progression;
     }
 
     @Override
-    public String toString() {
+    public synchronized String toString() {
         return name + " (Niveau " + progression.getLevel() + " " + heroClass + " " + species + ") — "
                 + healthPoints + ", " + manaPoints;
     }

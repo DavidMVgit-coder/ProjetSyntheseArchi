@@ -1,10 +1,8 @@
 package player.application;
 
-import java.util.UUID;
-
 public class PlayerNotFoundException extends RuntimeException {
 
-    public PlayerNotFoundException(UUID playerId) {
+    public PlayerNotFoundException(String playerId) {
         super("Le joueur '" + playerId + "' est introuvable.");
     }
 }

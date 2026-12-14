@@ -3,10 +3,10 @@
 Projet sur D&D pour architecture logicielle.
 
 API REST développée en Java avec **Jersey (JAX-RS)**. Elle gère des héros, des
-comptes joueurs et des lobbies. Toutes les données sont conservées en mémoire et
+comptes joueurs, des lobbies et des parties. Toutes les données sont conservées en mémoire et
 sont perdues lorsque le serveur est arrêté.
 
-Le code est découpé en modules (`hero`, `player`, `lobby`, `item`), chacun
+Le code est découpé en modules (`hero`, `player`, `lobby`, `game`, `item`), chacun
 organisé en couches `domain`, `application`, `infrastructure` et `api`.
 
 ## Prérequis
@@ -45,9 +45,13 @@ projet et pour le lancement des tâches Maven.
 |---|---|---|
 | POST | `/heroes` | Créer un nouveau héros |
 | GET | `/heroes/{id}` | Consulter un héros à partir de son identifiant |
+| POST | `/heroes/{heroId}/item-uses` | Boire une potion de soin (joueur authentifié) |
+| GET | `/equipment` | Consulter la liste des équipements disponibles |
 | POST | `/players` | Créer un compte joueur |
+| GET | `/players/{playerId}` | Consulter son propre profil (joueur authentifié) |
 | POST | `/lobbies` | Créer un lobby (joueur authentifié) |
 | DELETE | `/lobbies/{lobbyId}/players/{playerId}` | Quitter un lobby (joueur authentifié) |
+| POST | `/lobbies/{lobbyId}/game` | Lancer la partie du lobby (hôte authentifié) |
 
 ## Format des erreurs
 
@@ -143,6 +147,59 @@ GET /heroes/550e8400-e29b-41d4-a716-446655440000
 | Identifiant qui n'est pas un UUID | `400` | `INVALID_REQUEST` |
 | Aucun héros avec cet identifiant | `404` | `HERO_NOT_FOUND` |
 
+## Utiliser une potion de soin
+
+`POST /heroes/{heroId}/item-uses` fait boire au héros une potion de son
+inventaire. L'identité du joueur vient du contexte d'authentification.
+
+```json
+{ "equipmentId": "healing-potion" }
+```
+
+Réponse `200 OK`, avec le nombre de points de vie réellement récupérés :
+
+```json
+{
+  "equipmentId": "healing-potion",
+  "healed": 6,
+  "hitPoints": { "current": 13, "max": 15 }
+}
+```
+
+Règles :
+
+- la potion rend 2d4 + 2 points de vie, soit de 4 à 10 ;
+- le soin ne dépasse jamais le maximum de points de vie : le surplus est perdu ;
+- la potion disparaît de l'inventaire après usage, même si une partie du soin est perdue ;
+- un héros encore debout peut boire une potion à tout moment, même pendant une partie ;
+- un héros éliminé d'une partie en cours ne peut pas boire de potion avant la fin de la partie ;
+- une arme ou une armure ne s'utilise pas.
+
+| Situation | Statut HTTP | Code d'erreur |
+|---|---|---|
+| Équipement absent de la requête | `400` | `INVALID_REQUEST` |
+| Identité authentifiée absente ou inexploitable | `401` | `AUTHENTICATION_REQUIRED` |
+| Héros d'un autre joueur | `403` | `FORBIDDEN` |
+| Héros inexistant | `404` | `HERO_NOT_FOUND` |
+| Équipement absent du catalogue | `404` | `EQUIPMENT_NOT_FOUND` |
+| Héros éliminé d'une partie en cours | `409` | `HERO_OUT_OF_COMBAT` |
+| Le héros ne possède pas cet équipement | `409` | `ITEM_NOT_IN_INVENTORY` |
+| L'équipement ne s'utilise pas (arme, armure) | `422` | `ITEM_NOT_USABLE` |
+
+# Équipements
+
+`GET /equipment` renvoie le catalogue des équipements disponibles sous forme de tableau JSON avec le statut `200 OK`.
+
+Extrait d'une réponse
+
+```json
+[
+  { "id": "dagger", "name": "Dague", "type": "WEAPON" }
+]
+```
+
+Le champ `id` correspond à l'identifiant utilisé pour équiper ou utiliser un objet. Le champ `type` vaut `WEAPON`, `ARMOR` ou `POTION`. Un catalogue vide donne `200 OK` avec `[]`.
+
 # Joueurs
 
 ## Création d'un compte
@@ -181,6 +238,32 @@ Règles de validation :
 | Pseudonyme déjà utilisé | `409` | `PSEUDONYM_TAKEN` |
 | Courriel déjà utilisé | `409` | `EMAIL_TAKEN` |
 | Mot de passe trop court | `422` | `PASSWORD_TOO_SHORT` |
+
+## Consultation du profil
+
+`GET /players/{playerId}` renvoie le profil du joueur connecté. Aucun corps de
+requête : l'identité vient du contexte d'authentification (voir
+« Raccordement à l'authentification »).
+
+Réponse `200 OK`. Le mot de passe et son hachage ne sont jamais renvoyés.
+
+```json
+{
+  "id": "5174e1a0-4b78-3b22-82db-ec7a316e4725",
+  "pseudonym": "Aria",
+  "email": "aria@mail.com"
+}
+```
+
+Un joueur ne peut consulter que son propre profil. Demander un autre
+identifiant donne toujours `403`, que ce joueur existe ou non : la route ne
+révèle pas l'existence des autres comptes.
+
+| Situation | Statut HTTP | Code d'erreur |
+|---|---|---|
+| Joueur non authentifié | `401` | `AUTHENTICATION_REQUIRED` |
+| Profil d'un autre joueur | `403` | `FORBIDDEN` |
+| Joueur authentifié sans compte | `404` | `PLAYER_NOT_FOUND` |
 
 ## Connexion
 
@@ -239,13 +322,67 @@ membre part, le lobby passe à `CLOSED`.
 | Joueur qui n'est pas membre du lobby | `404` | `PLAYER_NOT_IN_LOBBY` |
 | Partie déjà commencée | `409` | `GAME_ALREADY_STARTED` |
 
+## Lancer la partie
+
+`POST /lobbies/{lobbyId}/game` lance la partie du lobby. Aucun corps de requête :
+l'hôte est identifié par le contexte d'authentification.
+
+Règles :
+
+- seul l'hôte du lobby peut lancer la partie ;
+- le lobby doit compter de 2 à 4 joueurs, et chaque membre doit avoir
+  sélectionné un héros ;
+- la partie regroupe exactement les héros sélectionnés, un par joueur, chacun
+  pour soi : il n'y a pas d'équipes ;
+- chaque héros commence la partie avec tous ses points de vie ;
+- un lobby ne lance qu'une seule partie. Après le lancement, plus personne ne
+  peut rejoindre le lobby, le quitter ou y changer de héros.
+
+Réponse `201 Created`, avec l'URL de la partie dans l'en-tête `Location`
+(`/games/g-1`). Les identifiants de parties suivent le format `g-<numéro>`.
+
+```json
+{
+  "id": "g-1",
+  "lobbyId": "e31b7953-827c-4859-9224-7f2b16a5da59",
+  "status": "IN_PROGRESS",
+  "participants": [
+    {
+      "playerId": "8feadfd3-8280-4d70-8770-fc28c6641c22",
+      "heroId": "a2e0c815-d460-4a3f-84f9-a815fb503d66",
+      "heroName": "Thorin",
+      "currentHitPoints": 15,
+      "maxHitPoints": 15
+    },
+    {
+      "playerId": "a8bf2f4e-7551-4fb4-bddf-0ee2d921d101",
+      "heroId": "555d31fe-6852-430b-9d6c-eccbbc83f618",
+      "heroName": "Eldrin",
+      "currentHitPoints": 8,
+      "maxHitPoints": 8
+    }
+  ]
+}
+```
+
+| Situation | Statut HTTP | Code d'erreur |
+|---|---|---|
+| Identité authentifiée absente ou inexploitable | `401` | `AUTHENTICATION_REQUIRED` |
+| Le joueur n'est pas l'hôte | `403` | `NOT_HOST` |
+| Lobby inexistant | `404` | `LOBBY_NOT_FOUND` |
+| Un seul joueur dans le lobby | `409` | `NOT_ENOUGH_PLAYERS` |
+| Un membre n'a pas sélectionné de héros | `409` | `PLAYERS_NOT_READY` |
+| Partie déjà lancée | `409` | `GAME_ALREADY_STARTED` |
+
+La consultation d'une partie (`GET /games/{id}`) n'est pas encore disponible :
+l'URL renvoyée dans `Location` répond `404` tant qu'elle n'est pas implémentée.
+
 ## Raccordement à l'authentification
 
-Les routes des lobbies exigent une identité vérifiée. Un filtre Jersey devra
+Les routes des lobbies, `POST /heroes/{heroId}/item-uses` et `GET /players/{playerId}` exigent une identité vérifiée. Un filtre Jersey devra
 valider le jeton de connexion puis installer un `SecurityContext` dont
 `getUserPrincipal().getName()` contient l'UUID du joueur connecté. Fournir un
 `playerId` dans le JSON ou dans un en-tête ne suffit pas à s'authentifier.
 
-Tant que ce filtre n'est pas branché, le serveur refuse les routes des lobbies
-avec `401`. Les tests HTTP utilisent un filtre réservé aux tests pour exercer les
+Tant que ce filtre n'est pas branché, le serveur refuse ces routes avec `401`. Les tests HTTP utilisent un filtre réservé aux tests pour exercer les
 cas authentifiés.

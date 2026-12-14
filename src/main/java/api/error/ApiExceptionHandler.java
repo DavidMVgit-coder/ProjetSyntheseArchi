@@ -1,12 +1,25 @@
 package api.error;
 
+import api.security.AuthenticationRequiredException;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import game.application.getGame.GameAccessDeniedException;
+import game.application.getGame.GameNotFoundException;
 import hero.application.InvalidHeroInputException;
 import hero.application.getHero.HeroNotFoundException;
 import hero.application.getHero.InvalidHeroIdException;
 import hero.domain.exception.DomainException;
 import hero.domain.exception.HeroAlreadyExistsException;
+import hero.domain.exception.HeroInventoryFullException;
+import item.application.addItemToInventory.AddItemToInventoryUseCase.InvalidItemNameException;
+import item.domain.exception.InventoryFullException;
 import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.NotAuthorizedException;
+import hero.application.HeroAccessDeniedException;
+import hero.application.equipHero.EquipmentNotFoundException;
+import hero.application.useItem.HeroOutOfCombatException;
+import hero.domain.exception.EquipmentNotAllowedException;
+import hero.domain.exception.ItemNotInInventoryException;
+import hero.domain.exception.ItemNotUsableException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
@@ -14,12 +27,18 @@ import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
-import lobby.api.AuthenticationRequiredException;
 import lobby.application.ForbiddenActionException;
 import lobby.application.LobbyNotFoundException;
+import lobby.application.selectHero.HeroInGameException;
+import lobby.application.selectHero.UnknownHeroException;
 import lobby.domain.exception.GameAlreadyStartedException;
+import lobby.domain.exception.NotEnoughPlayersException;
+import lobby.domain.exception.NotHostException;
 import lobby.domain.exception.PlayerAlreadyInOpenLobbyException;
 import lobby.domain.exception.PlayerNotInLobbyException;
+import lobby.domain.exception.PlayersNotReadyException;
+import player.application.PlayerNotFoundException;
+import player.application.getPlayerProfile.ProfileAccessForbiddenException;
 import player.application.login.InvalidCredentialsException;
 import player.application.login.InvalidLoginInputException;
 import player.domain.exception.EmailAlreadyTakenException;
@@ -34,10 +53,12 @@ import java.util.logging.Logger;
 @Provider
 public class ApiExceptionHandler implements ExceptionMapper<Exception> {
 
+    private static final int UNPROCESSABLE_ENTITY_STATUS = 422;
+
     private static final Response.StatusType UNPROCESSABLE_ENTITY = new Response.StatusType() {
         @Override
         public int getStatusCode() {
-            return 422;
+            return UNPROCESSABLE_ENTITY_STATUS;
         }
 
         @Override
@@ -58,8 +79,35 @@ public class ApiExceptionHandler implements ExceptionMapper<Exception> {
 
     @Override
     public Response toResponse(Exception exception) {
+        if (exception instanceof NotAuthorizedException) {
+            return error(Response.Status.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "Un joueur authentifié est requis.");
+        }
+        if (exception instanceof HeroAccessDeniedException) {
+            return error(Response.Status.FORBIDDEN, "FORBIDDEN", exception.getMessage());
+        }
+        if (exception instanceof EquipmentNotFoundException) {
+            return error(Response.Status.NOT_FOUND, "EQUIPMENT_NOT_FOUND", exception.getMessage());
+        }
+        if (exception instanceof ItemNotInInventoryException) {
+            return error(Response.Status.CONFLICT, "ITEM_NOT_IN_INVENTORY", exception.getMessage());
+        }
+        if (exception instanceof HeroOutOfCombatException) {
+            return error(Response.Status.CONFLICT, "HERO_OUT_OF_COMBAT", exception.getMessage());
+        }
+        if (exception instanceof ItemNotUsableException) {
+            return error(UNPROCESSABLE_ENTITY, "ITEM_NOT_USABLE", exception.getMessage());
+        }
+        if (exception instanceof EquipmentNotAllowedException) {
+            return error(UNPROCESSABLE_ENTITY, "EQUIPMENT_NOT_ALLOWED", exception.getMessage());
+        }
         if (exception instanceof AuthenticationRequiredException) {
             return error(Response.Status.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", exception.getMessage());
+        }
+        if (exception instanceof GameNotFoundException) {
+            return error(Response.Status.NOT_FOUND, "GAME_NOT_FOUND", exception.getMessage());
+        }
+        if (exception instanceof GameAccessDeniedException) {
+            return error(Response.Status.FORBIDDEN, "FORBIDDEN", exception.getMessage());
         }
         if (exception instanceof PlayerAlreadyInOpenLobbyException) {
             return error(Response.Status.CONFLICT, "PLAYER_ALREADY_IN_OPEN_LOBBY", exception.getMessage());
@@ -73,6 +121,21 @@ public class ApiExceptionHandler implements ExceptionMapper<Exception> {
         if (exception instanceof ForbiddenActionException) {
             return error(Response.Status.FORBIDDEN, "FORBIDDEN", exception.getMessage());
         }
+        if (exception instanceof UnknownHeroException) {
+            return error(Response.Status.NOT_FOUND, "HERO_NOT_FOUND", exception.getMessage());
+        }
+        if (exception instanceof HeroInGameException) {
+            return error(Response.Status.CONFLICT, "HERO_IN_GAME", exception.getMessage());
+        }
+        if (exception instanceof NotHostException) {
+            return error(Response.Status.FORBIDDEN, "NOT_HOST", exception.getMessage());
+        }
+        if (exception instanceof NotEnoughPlayersException) {
+            return error(Response.Status.CONFLICT, "NOT_ENOUGH_PLAYERS", exception.getMessage());
+        }
+        if (exception instanceof PlayersNotReadyException) {
+            return error(Response.Status.CONFLICT, "PLAYERS_NOT_READY", exception.getMessage());
+        }
         if (exception instanceof GameAlreadyStartedException) {
             return error(Response.Status.CONFLICT, "GAME_ALREADY_STARTED", exception.getMessage());
         }
@@ -81,6 +144,12 @@ public class ApiExceptionHandler implements ExceptionMapper<Exception> {
         }
         if (exception instanceof EmailAlreadyTakenException) {
             return error(Response.Status.CONFLICT, "EMAIL_TAKEN", exception.getMessage());
+        }
+        if (exception instanceof ProfileAccessForbiddenException) {
+            return error(Response.Status.FORBIDDEN, "FORBIDDEN", exception.getMessage());
+        }
+        if (exception instanceof PlayerNotFoundException) {
+            return error(Response.Status.NOT_FOUND, "PLAYER_NOT_FOUND", exception.getMessage());
         }
         if (exception instanceof InvalidCredentialsException) {
             return error(Response.Status.UNAUTHORIZED, "INVALID_CREDENTIALS", exception.getMessage());
@@ -100,8 +169,12 @@ public class ApiExceptionHandler implements ExceptionMapper<Exception> {
         if (exception instanceof HeroNotFoundException) {
             return error(Response.Status.NOT_FOUND, "HERO_NOT_FOUND", exception.getMessage());
         }
+        if (exception instanceof HeroInventoryFullException || exception instanceof InventoryFullException) {
+            return error(Response.Status.CONFLICT, "INVENTORY_FULL", "L'inventaire du héros est plein.");
+        }
         if (exception instanceof DomainException
                 || exception instanceof InvalidHeroInputException
+                || exception instanceof InvalidItemNameException
                 || exception instanceof InvalidHeroIdException) {
             return error(Response.Status.BAD_REQUEST, "INVALID_REQUEST", exception.getMessage());
         }

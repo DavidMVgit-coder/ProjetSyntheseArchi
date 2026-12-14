@@ -7,7 +7,9 @@ import java.util.regex.Pattern;
 
 public final class Pseudonym {
 
-    private static final Pattern FORMAT = Pattern.compile("[\\p{L}0-9_]{3,20}");
+    private static final int MIN_LENGTH = 3;
+    private static final int MAX_LENGTH = 20;
+    private static final Pattern FORMAT = Pattern.compile("[\\p{L}0-9_]{" + MIN_LENGTH + "," + MAX_LENGTH + "}");
 
     private final String value;
 
@@ -17,7 +19,8 @@ public final class Pseudonym {
         }
         if (!FORMAT.matcher(value).matches()) {
             throw new InvalidPlayerDataException(
-                    "Le pseudonyme doit contenir de 3 à 20 caractères : lettres, chiffres ou tiret bas.");
+                    "Le pseudonyme doit contenir de " + MIN_LENGTH + " à " + MAX_LENGTH
+                            + " caractères : lettres, chiffres ou tiret bas.");
         }
         this.value = value;
     }

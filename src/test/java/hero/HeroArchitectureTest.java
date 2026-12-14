@@ -34,4 +34,15 @@ class HeroArchitectureTest {
     static final ArchRule heroContextIsIndependentFromOtherContexts =
             noClasses().that().resideInAPackage("hero..")
                     .should().dependOnClassesThat().resideInAnyPackage("player..", "lobby..", "item..");
+
+    @ArchTest
+    static final ArchRule onlyTheInfrastructureTalksToTheGameContext =
+            noClasses().that().resideInAnyPackage("hero.domain..", "hero.application..", "hero.api..")
+                    .should().dependOnClassesThat().resideInAPackage("game..");
+
+    @ArchTest
+    static final ArchRule infrastructureOnlyUsesThePublicApplicationLayerOfGame =
+            noClasses().that().resideInAPackage("hero.infrastructure..")
+                    .should().dependOnClassesThat().resideInAnyPackage(
+                            "game.domain..", "game.infrastructure..", "game.api..");
 }

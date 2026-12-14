@@ -11,9 +11,14 @@ public final class HeroResponseMapper {
                 output.species(),
                 output.heroClass(),
                 output.level(),
+                output.experience(),
                 output.currentHitPoints(),
                 output.maxHitPoints(),
                 output.currentMana(),
-                output.maxMana());
+                output.maxMana(),
+                output.weaponId(),
+                output.armorId(),
+                output.inventory(),
+                output.characteristics());
     }
 }

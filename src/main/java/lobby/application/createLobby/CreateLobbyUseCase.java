@@ -19,16 +19,18 @@ public class CreateLobbyUseCase {
         this.outputMapper = Objects.requireNonNull(outputMapper);
     }
 
-    public synchronized LobbyOutput execute(UUID authenticatedPlayerId) {
+    public LobbyOutput execute(UUID authenticatedPlayerId) {
         Objects.requireNonNull(authenticatedPlayerId, "L'identifiant de l'hôte est obligatoire.");
 
-        if (repository.existsOpenLobbyWithMember(authenticatedPlayerId)) {
-            throw new PlayerAlreadyInOpenLobbyException(authenticatedPlayerId);
+        synchronized (repository) {
+            if (repository.existsOpenLobbyWithMember(authenticatedPlayerId)) {
+                throw new PlayerAlreadyInOpenLobbyException(authenticatedPlayerId);
+            }
+
+            Lobby lobby = new Lobby(authenticatedPlayerId);
+            repository.create(lobby);
+
+            return outputMapper.toOutput(lobby);
         }
-
-        Lobby lobby = new Lobby(authenticatedPlayerId);
-        repository.create(lobby);
-
-        return outputMapper.toOutput(lobby);
     }
 }

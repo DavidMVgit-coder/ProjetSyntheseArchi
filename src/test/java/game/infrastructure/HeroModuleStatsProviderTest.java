@@ -21,8 +21,8 @@ class HeroModuleStatsProviderTest {
 
     @Test
     void readsTheNameAndMaximumHitPointsOfAHeroFromTheHeroModule() {
-        HeroOutput created = new CreateHeroUseCase(repository).execute(
-                new CreateHeroCommand("Aria", "ELF", "RANGER", 10, 15, 12, 13, 14, 11));
+        HeroOutput created = new CreateHeroUseCase(repository, new hero.infrastructure.InMemoryEquipmentCatalog()).execute(
+                new CreateHeroCommand("Aria", "ELF", "RANGER", 10, 15, 12, 13, 14, 11), UUID.randomUUID());
 
         HeroStats stats = provider.findById(UUID.fromString(created.id())).orElseThrow();
 

@@ -43,7 +43,7 @@ projet et pour le lancement des tâches Maven.
 
 | Méthode | Endpoint | Description |
 |---|---|---|
-| POST | `/heroes` | Créer un nouveau héros |
+| POST | `/heroes` | Créer un nouveau héros (joueur authentifié) |
 | GET | `/heroes/{id}` | Consulter un héros à partir de son identifiant |
 | POST | `/heroes/{heroId}/item-uses` | Boire une potion de soin (joueur authentifié) |
 | GET | `/equipment` | Consulter la liste des équipements disponibles |
@@ -77,6 +77,7 @@ Un corps JSON mal formé donne `400 INVALID_REQUEST`.
 
 ```http
 POST /heroes
+Authorization: Bearer <jeton>
 Content-Type: application/json
 ```
 
@@ -85,12 +86,14 @@ Content-Type: application/json
   "name": "Aria",
   "species": "ELF",
   "heroClass": "RANGER",
-  "strength": 10,
-  "dexterity": 15,
-  "constitution": 12,
-  "intelligence": 13,
-  "wisdom": 14,
-  "charisma": 11
+  "abilities": {
+    "strength": 10,
+    "dexterity": 15,
+    "constitution": 12,
+    "intelligence": 13,
+    "wisdom": 14,
+    "charisma": 11
+  }
 }
 ```
 
@@ -109,14 +112,27 @@ Content-Type: application/json
   "species": "ELF",
   "heroClass": "RANGER",
   "level": 1,
+  "experience": 0,
+  "armorClass": 14,
   "currentHitPoints": 11,
   "maxHitPoints": 11,
   "currentMana": 0,
-  "maxMana": 0
+  "maxMana": 0,
+  "weaponId": "bow",
+  "armorId": "leather-armor",
+  "inventory": ["bow", "leather-armor"],
+  "characteristics": {
+    "STRENGTH": 10,
+    "DEXTERITY": 17,
+    "CONSTITUTION": 12,
+    "INTELLIGENCE": 14,
+    "WISDOM": 14,
+    "CHARISMA": 11
+  }
 }
 ```
 
-L'identifiant est un UUID généré à la création.
+L'identifiant est un UUID généré à la création. Le héros appartient au joueur authentifié.
 
 Règles de validation :
 
@@ -124,12 +140,23 @@ Règles de validation :
   simples, sans espace au début ni à la fin ; il doit être unique ;
 - les espèces et classes acceptent les noms des enums du domaine, sans tenir
   compte de la casse : `HUMAN`, `ELF`, `DWARF`, `ORC` pour les espèces ;
-  `WARRIOR`, `RANGER`, `MAGE`, `CLERIC` pour les classes ;
-- chaque caractéristique est comprise entre 3 et 18 avant le bonus d'espèce.
+  `WARRIOR`, `RANGER` pour les classes à la création ;
+- les six caractéristiques sont obligatoires dans l'objet `abilities` ;
+- chaque caractéristique est comprise entre 3 et 18 avant le bonus d'espèce ;
+- l'unicité du nom ne tient pas compte de la casse (`Thorin` et `thorin` sont
+  le même nom), même entre deux joueurs.
+
+Équipement de départ, ajouté à l'inventaire et équipé automatiquement :
+
+| Classe | Arme | Armure |
+|---|---|---|
+| `WARRIOR` | `longsword` | `chain-mail` |
+| `RANGER` | `bow` | `leather-armor` |
 
 | Situation | Statut HTTP | Code d'erreur |
 |---|---|---|
 | Donnée absente ou invalide | `400` | `INVALID_REQUEST` |
+| Joueur non authentifié | `401` | `NOT_AUTHENTICATED` |
 | Nom déjà utilisé par un autre héros | `409` | `HERO_ALREADY_EXISTS` |
 
 ## Consultation d'un héros

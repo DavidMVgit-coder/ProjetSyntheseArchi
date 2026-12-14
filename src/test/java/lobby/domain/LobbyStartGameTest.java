@@ -102,7 +102,7 @@ class LobbyStartGameTest {
         Lobby lobby = readyLobby();
         lobby.startGame(host);
 
-        assertThrows(IllegalStateException.class, () -> lobby.join(UUID.randomUUID()));
+        assertThrows(GameAlreadyStartedException.class, () -> lobby.join(UUID.randomUUID()));
         assertThrows(GameAlreadyStartedException.class, () -> lobby.leave(guest));
         assertThrows(GameAlreadyStartedException.class, () -> lobby.selectHero(guest, UUID.randomUUID()));
         assertEquals(List.of(host, guest), lobby.getMemberIds());

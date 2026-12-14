@@ -1,8 +1,11 @@
 package lobby.domain;
 
 import lobby.domain.exception.GameAlreadyStartedException;
+import lobby.domain.exception.LobbyClosedException;
+import lobby.domain.exception.LobbyFullException;
 import lobby.domain.exception.NotEnoughPlayersException;
 import lobby.domain.exception.NotHostException;
+import lobby.domain.exception.PlayerAlreadyMemberException;
 import lobby.domain.exception.PlayerNotInLobbyException;
 import lobby.domain.exception.PlayersNotReadyException;
 
@@ -34,9 +37,20 @@ public final class Lobby {
 
     public void join(UUID playerId) {
         Objects.requireNonNull(playerId, "L'identifiant du joueur est obligatoire.");
-        if (status != LobbyStatus.OPEN || memberIds.contains(playerId) || memberIds.size() >= CAPACITY) {
-            throw new IllegalStateException("Le joueur ne peut pas rejoindre ce lobby.");
+
+        if (status == LobbyStatus.STARTED) {
+            throw new GameAlreadyStartedException();
         }
+        if (status == LobbyStatus.CLOSED) {
+            throw new LobbyClosedException();
+        }
+        if (memberIds.contains(playerId)) {
+            throw new PlayerAlreadyMemberException(playerId);
+        }
+        if (memberIds.size() >= CAPACITY) {
+            throw new LobbyFullException();
+        }
+
         memberIds.add(playerId);
     }
 

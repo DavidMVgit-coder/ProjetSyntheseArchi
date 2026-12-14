@@ -1,5 +1,8 @@
 package lobby.domain;
 
+import lobby.domain.exception.LobbyClosedException;
+import lobby.domain.exception.LobbyFullException;
+import lobby.domain.exception.PlayerAlreadyMemberException;
 import lobby.domain.exception.PlayerNotInLobbyException;
 import org.junit.jupiter.api.Test;
 
@@ -65,6 +68,58 @@ class LobbyTest {
     @Test
     void rejectsAMissingHost() {
         assertThrows(NullPointerException.class, () -> new Lobby(null));
+    }
+
+    @Test
+    void joiningAddsThePlayerAfterTheHostWithoutSelectingAHero() {
+        UUID host = UUID.randomUUID();
+        UUID guest = UUID.randomUUID();
+        Lobby lobby = new Lobby(host);
+
+        lobby.join(guest);
+
+        assertEquals(host, lobby.getHostId());
+        assertEquals(List.of(host, guest), lobby.getMemberIds());
+        assertEquals(2, lobby.getAvailableSlots());
+        assertEquals(Optional.empty(), lobby.getSelectedHeroId(guest));
+    }
+
+    @Test
+    void neitherTheHostNorAGuestCanJoinTwice() {
+        UUID host = UUID.randomUUID();
+        UUID guest = UUID.randomUUID();
+        Lobby lobby = new Lobby(host);
+        lobby.join(guest);
+
+        assertThrows(PlayerAlreadyMemberException.class, () -> lobby.join(host));
+        assertThrows(PlayerAlreadyMemberException.class, () -> lobby.join(guest));
+        assertEquals(List.of(host, guest), lobby.getMemberIds());
+    }
+
+    @Test
+    void aFullLobbyRejectsAFifthPlayerAndRecognizesExistingMembers() {
+        UUID host = UUID.randomUUID();
+        Lobby lobby = new Lobby(host);
+        for (int i = 1; i < EXPECTED_LOBBY_CAPACITY; i++) {
+            lobby.join(UUID.randomUUID());
+        }
+        List<UUID> members = lobby.getMemberIds();
+
+        assertThrows(LobbyFullException.class, () -> lobby.join(UUID.randomUUID()));
+        assertThrows(PlayerAlreadyMemberException.class, () -> lobby.join(host));
+        assertEquals(members, lobby.getMemberIds());
+        assertEquals(0, lobby.getAvailableSlots());
+    }
+
+    @Test
+    void joiningCannotReopenAClosedLobby() {
+        UUID host = UUID.randomUUID();
+        Lobby lobby = new Lobby(host);
+        lobby.leave(host);
+
+        assertThrows(LobbyClosedException.class, () -> lobby.join(UUID.randomUUID()));
+        assertEquals(LobbyStatus.CLOSED, lobby.getStatus());
+        assertTrue(lobby.getMemberIds().isEmpty());
     }
 
     @Test

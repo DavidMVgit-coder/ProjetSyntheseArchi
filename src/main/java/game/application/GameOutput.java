@@ -3,9 +3,14 @@ package game.application;
 import java.util.List;
 import java.util.UUID;
 
-public record GameOutput(String id, UUID lobbyId, String status, List<ParticipantOutput> participants) {
+public record GameOutput(String id, UUID lobbyId, String mode, String state, UUID winnerHeroId,
+                         List<HeroInGame> heroes) {
 
-    public record ParticipantOutput(UUID playerId, UUID heroId, String heroName,
-                                    int currentHitPoints, int maxHitPoints) {
+    public GameOutput {
+        heroes = List.copyOf(heroes);
+    }
+
+    public record HeroInGame(UUID id, String name, UUID playerId, int level,
+                             int currentHitPoints, int maxHitPoints) {
     }
 }

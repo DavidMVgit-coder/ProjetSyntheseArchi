@@ -2,6 +2,8 @@ package api.error;
 
 import api.security.AuthenticationRequiredException;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import game.application.getGame.GameAccessDeniedException;
+import game.application.getGame.GameNotFoundException;
 import hero.application.InvalidHeroInputException;
 import hero.application.getHero.HeroNotFoundException;
 import hero.application.getHero.InvalidHeroIdException;
@@ -100,6 +102,12 @@ public class ApiExceptionHandler implements ExceptionMapper<Exception> {
         }
         if (exception instanceof AuthenticationRequiredException) {
             return error(Response.Status.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", exception.getMessage());
+        }
+        if (exception instanceof GameNotFoundException) {
+            return error(Response.Status.NOT_FOUND, "GAME_NOT_FOUND", exception.getMessage());
+        }
+        if (exception instanceof GameAccessDeniedException) {
+            return error(Response.Status.FORBIDDEN, "FORBIDDEN", exception.getMessage());
         }
         if (exception instanceof PlayerAlreadyInOpenLobbyException) {
             return error(Response.Status.CONFLICT, "PLAYER_ALREADY_IN_OPEN_LOBBY", exception.getMessage());

@@ -15,6 +15,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -41,10 +42,12 @@ class CreateGameUseCaseTest {
 
         assertEquals("g-1", game.id());
         assertEquals(lobby, game.lobbyId());
-        assertEquals("IN_PROGRESS", game.status());
+        assertEquals("FREE_FOR_ALL", game.mode());
+        assertEquals("IN_PROGRESS", game.state());
+        assertNull(game.winnerHeroId());
         assertEquals(List.of(
-                new GameOutput.ParticipantOutput(aria, ariaHero, "Aria", 11, 11),
-                new GameOutput.ParticipantOutput(bram, bramHero, "Bram", 14, 14)), game.participants());
+                new GameOutput.HeroInGame(ariaHero, "Aria", aria, 1, 11, 11),
+                new GameOutput.HeroInGame(bramHero, "Bram", bram, 1, 14, 14)), game.heroes());
         assertTrue(repository.findById(new GameId("g-1")).isPresent());
     }
 
@@ -84,7 +87,7 @@ class CreateGameUseCaseTest {
         private final Map<UUID, HeroStats> heroes = new HashMap<>();
 
         void add(UUID heroId, String name, int maxHitPoints) {
-            heroes.put(heroId, new HeroStats(name, maxHitPoints));
+            heroes.put(heroId, new HeroStats(name, 1, maxHitPoints));
         }
 
         @Override

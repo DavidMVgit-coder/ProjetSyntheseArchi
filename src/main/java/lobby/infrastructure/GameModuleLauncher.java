@@ -30,14 +30,17 @@ public class GameModuleLauncher implements GameLauncher {
         return new StartedGame(
                 game.id(),
                 game.lobbyId(),
-                game.status(),
-                game.participants().stream()
-                        .map(participant -> new StartedGame.Participant(
-                                participant.playerId(),
-                                participant.heroId(),
-                                participant.heroName(),
-                                participant.currentHitPoints(),
-                                participant.maxHitPoints()))
+                game.mode(),
+                game.state(),
+                game.winnerHeroId(),
+                game.heroes().stream()
+                        .map(hero -> new StartedGame.Hero(
+                                hero.id(),
+                                hero.name(),
+                                hero.playerId(),
+                                hero.level(),
+                                hero.currentHitPoints(),
+                                hero.maxHitPoints()))
                         .toList());
     }
 }

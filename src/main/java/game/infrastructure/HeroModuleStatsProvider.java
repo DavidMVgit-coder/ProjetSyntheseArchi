@@ -22,7 +22,7 @@ public class HeroModuleStatsProvider implements HeroStatsProvider {
     public Optional<HeroStats> findById(UUID heroId) {
         try {
             HeroOutput hero = getHeroUseCase.execute(heroId.toString());
-            return Optional.of(new HeroStats(hero.name(), hero.maxHitPoints()));
+            return Optional.of(new HeroStats(hero.name(), hero.level(), hero.maxHitPoints()));
         } catch (HeroNotFoundException notFound) {
             return Optional.empty();
         }

@@ -5,6 +5,7 @@ import game.domain.exception.InvalidGameException;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -15,8 +16,9 @@ public final class Game {
 
     private final GameId id;
     private final UUID lobbyId;
-    private final List<Participant> participants;
-    private final GameStatus status;
+    private List<Participant> participants;
+    private GameStatus status;
+    private UUID winnerHeroId;
 
     public Game(GameId id, UUID lobbyId, List<Participant> participants) {
         this.id = Objects.requireNonNull(id, "L'identifiant de la partie est obligatoire.");
@@ -24,6 +26,35 @@ public final class Game {
         this.participants = List.copyOf(Objects.requireNonNull(participants, "Les participants sont obligatoires."));
         validateParticipants(this.participants);
         this.status = GameStatus.IN_PROGRESS;
+    }
+
+    public synchronized void damage(UUID heroId, int damage) {
+        if (damage < 0) {
+            throw new IllegalArgumentException("Les dégâts ne peuvent pas être négatifs.");
+        }
+        if (status == GameStatus.FINISHED) {
+            throw new InvalidGameException("La partie est terminée : plus aucune attaque n'est possible.");
+        }
+        Participant target = findParticipant(heroId)
+                .orElseThrow(() -> new InvalidGameException("Ce héros ne participe pas à la partie."));
+        participants = participants.stream()
+                .map(participant -> participant == target ? participant.withDamage(damage) : participant)
+                .toList();
+        finishIfOneHeroStanding();
+    }
+
+    private void finishIfOneHeroStanding() {
+        List<Participant> standing = participants.stream().filter(participant -> !participant.isEliminated()).toList();
+        if (standing.size() != 1) {
+            return;
+        }
+        status = GameStatus.FINISHED;
+        winnerHeroId = standing.getFirst().getHeroId();
+        participants = participants.stream().map(Participant::restored).toList();
+    }
+
+    public synchronized Optional<Participant> findParticipant(UUID heroId) {
+        return participants.stream().filter(participant -> participant.getHeroId().equals(heroId)).findFirst();
     }
 
     private static void validateParticipants(List<Participant> participants) {
@@ -44,10 +75,18 @@ public final class Game {
         }
     }
 
-    public boolean isEliminated(UUID heroId) {
+    public synchronized boolean isEliminated(UUID heroId) {
         return status == GameStatus.IN_PROGRESS
-                && participants.stream()
-                        .anyMatch(participant -> participant.getHeroId().equals(heroId) && participant.isEliminated());
+                && findParticipant(heroId).map(Participant::isEliminated).orElse(false);
+    }
+
+    public synchronized boolean isInProgress() {
+        return status == GameStatus.IN_PROGRESS;
+    }
+
+    public synchronized boolean isPlayedBy(UUID playerId) {
+        return participants.stream()
+                .anyMatch(participant -> participant.getPlayerId().equals(playerId));
     }
 
     public GameId getId() {
@@ -58,11 +97,19 @@ public final class Game {
         return lobbyId;
     }
 
-    public List<Participant> getParticipants() {
+    public GameMode getMode() {
+        return GameMode.FREE_FOR_ALL;
+    }
+
+    public synchronized List<Participant> getParticipants() {
         return participants;
     }
 
-    public GameStatus getStatus() {
+    public synchronized GameStatus getStatus() {
         return status;
+    }
+
+    public synchronized Optional<UUID> getWinnerHeroId() {
+        return Optional.ofNullable(winnerHeroId);
     }
 }

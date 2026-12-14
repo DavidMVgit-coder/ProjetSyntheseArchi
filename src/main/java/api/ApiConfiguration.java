@@ -2,7 +2,10 @@ package api;
 
 import api.error.ApiExceptionHandler;
 import game.application.checkElimination.CheckHeroEliminationUseCase;
+import game.application.checkHeroInGame.CheckHeroInGameUseCase;
+import game.api.GameResource;
 import game.application.createGame.CreateGameUseCase;
+import game.application.getGame.GetGameUseCase;
 import game.application.port.GameRepository;
 import game.infrastructure.HeroModuleStatsProvider;
 import game.infrastructure.InMemoryGameRepository;
@@ -30,7 +33,7 @@ import lobby.application.port.LobbyRepository;
 import lobby.application.selectHero.SelectHeroUseCase;
 import lobby.application.startGame.StartGameUseCase;
 import lobby.infrastructure.GameModuleLauncher;
-import lobby.infrastructure.InMemoryActiveGames;
+import lobby.infrastructure.GameModuleActiveGames;
 import lobby.infrastructure.InMemoryHeroCatalog;
 import lobby.infrastructure.InMemoryLobbyRepository;
 import org.glassfish.hk2.utilities.binding.AbstractBinder;
@@ -48,7 +51,13 @@ import player.infrastructure.InMemoryPlayerRepository;
 public class ApiConfiguration extends ResourceConfig {
 
     public ApiConfiguration() {
-        this(new InMemoryHeroCatalog(), new InMemoryActiveGames());
+        this(new InMemoryGameRepository());
+    }
+
+    private ApiConfiguration(GameRepository gameRepository) {
+        this(new InMemoryHeroRepository(), new InMemoryHeroCatalog(),
+                new GameModuleActiveGames(new CheckHeroInGameUseCase(gameRepository)),
+                new InMemoryLobbyRepository(), gameRepository);
     }
 
     public ApiConfiguration(HeroCatalog heroCatalog, ActiveGames activeGames) {
@@ -74,8 +83,8 @@ public class ApiConfiguration extends ResourceConfig {
             LobbyRepository lobbyRepository, GameRepository gameRepository, CombatStatus combatStatus) {
         property(ServerProperties.WADL_FEATURE_DISABLE, true);
         GetHeroUseCase getHeroUseCase = new GetHeroUseCase(repository);
-        CreateGameUseCase createGameUseCase = new CreateGameUseCase(
-                gameRepository, new HeroModuleStatsProvider(getHeroUseCase));
+        HeroModuleStatsProvider heroStatsProvider = new HeroModuleStatsProvider(getHeroUseCase);
+        CreateGameUseCase createGameUseCase = new CreateGameUseCase(gameRepository, heroStatsProvider);
         InMemoryEquipmentCatalog equipmentCatalog = new InMemoryEquipmentCatalog();
         PlayerRepository playerRepository = new InMemoryPlayerRepository();
         PasswordHasher passwordHasher = new Argon2PasswordHasher();
@@ -95,12 +104,14 @@ public class ApiConfiguration extends ResourceConfig {
                 bind(new SelectHeroUseCase(lobbyRepository, heroCatalog, activeGames)).to(SelectHeroUseCase.class);
                 bind(new StartGameUseCase(lobbyRepository, new GameModuleLauncher(createGameUseCase)))
                         .to(StartGameUseCase.class);
+                bind(new GetGameUseCase(gameRepository, heroStatsProvider)).to(GetGameUseCase.class);
                 bind(new CreatePlayerUseCase(playerRepository, passwordHasher)).to(CreatePlayerUseCase.class);
                 bind(new GetPlayerProfileUseCase(playerRepository)).to(GetPlayerProfileUseCase.class);
             }
         });
 
         register(EquipmentResource.class);
+        register(GameResource.class);
         register(HeroResource.class);
         register(HeroInventoryResource.class);
         register(LobbyResource.class);

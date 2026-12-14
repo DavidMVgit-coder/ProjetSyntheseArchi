@@ -97,14 +97,19 @@ class AttackHeroUseCaseTest {
     }
 
     @Test
-    void aHeroWithoutAnEquippedWeaponCannotAttack() {
+    void aHeroUsesStrengthAndFistsWhenTheirDaggerIsOnlyInTheInventory() {
         target.addToInventory("dagger");
+        AttackHeroUseCase useCase = useCase(new DieRoll(20, 7), new DieRoll(4, 4));
 
-        assertRefusal(Reason.NO_WEAPON,
-                () -> useCase().execute(target.getHeroId(), attacker.getHeroId(), targetOwner));
+        Output result = useCase.execute(target.getHeroId(), attacker.getHeroId(), targetOwner);
 
-        assertEquals(12, hitPoints(game, attacker));
+        assertEquals("HIT", result.outcome());
+        assertEquals(12, result.attackTotal());
+        assertEquals(7, result.damage());
+        assertEquals(5, hitPoints(game, attacker));
         assertEquals(12, hitPoints(game, target));
+        assertTrue(target.getWeaponId().isEmpty());
+        assertEquals(List.of("dagger"), target.getInventory());
     }
 
     @Test

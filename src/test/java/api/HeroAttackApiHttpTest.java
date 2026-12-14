@@ -171,9 +171,14 @@ class HeroAttackApiHttpTest {
     }
 
     @Test
-    void anAttackWithoutAWeaponReturns409AndLeavesTheTargetsHealthIntact() throws Exception {
-        assertError(attack(target, attacker, targetPlayer), 409, "WEAPON_NOT_EQUIPPED");
-        assertEquals(12, hitPointsInGame(attacker));
+    void anUnarmedAttackReturns200AndAppliesTheDamageInTheGame() throws Exception {
+        rolls.addAll(List.of(new DieRoll(20, 10), new DieRoll(4, 3)));
+        ObjectNode expected = expectedAttack(10, 12, "HIT", 3, 9)
+                .put("attackerId", target.getHeroId().toString())
+                .put("targetId", attacker.getHeroId().toString());
+
+        assertResult(attack(target, attacker, targetPlayer), expected);
+        assertEquals(9, hitPointsInGame(attacker));
     }
 
     @Test

@@ -11,7 +11,8 @@ public enum WeaponAttack {
     MACE("mace", 6, false),
     DAGGER("dagger", 4, true),
     BOW("bow", 8, true),
-    STAFF("staff", 6, false);
+    STAFF("staff", 6, false),
+    FISTS(null, 4, false);
 
     private static final int ATTACK_DIE_SIDES = 20;
     private static final int PROFICIENCY_BONUS = 2;
@@ -27,7 +28,9 @@ public enum WeaponAttack {
     }
 
     public static Optional<WeaponAttack> findById(String equipmentId) {
-        return Arrays.stream(values()).filter(weapon -> weapon.equipmentId.equals(equipmentId)).findFirst();
+        return Arrays.stream(values())
+                .filter(weapon -> weapon.equipmentId != null && weapon.equipmentId.equals(equipmentId))
+                .findFirst();
     }
 
     public Roll roll(IntUnaryOperator dice, int strengthModifier, int dexterityModifier, int targetArmorClass) {

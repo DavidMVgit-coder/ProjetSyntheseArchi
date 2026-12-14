@@ -35,7 +35,7 @@ public final class AttackHeroUseCase {
         CombatStats target = requireHero(targetId);
         Game game = findSharedGame(attackerId, targetId);
         Game.AttackResult result = game.attack(attackerId, targetId, authenticatedPlayerId,
-                () -> equippedWeapon(attacker).roll(dice, attacker.strengthModifier(), attacker.dexterityModifier(),
+                () -> weaponOrFists(attacker).roll(dice, attacker.strengthModifier(), attacker.dexterityModifier(),
                         target.armorClass()),
                 () -> rewards.rewardElimination(attackerId));
         return Output.from(attackerId, result);
@@ -64,11 +64,11 @@ public final class AttackHeroUseCase {
         return sharedGames.getFirst();
     }
 
-    private WeaponAttack equippedWeapon(CombatStats attacker) {
-        String weaponId = attacker.weaponId()
-                .orElseThrow(() -> new InvalidAttackException(InvalidAttackException.Reason.NO_WEAPON));
-        return WeaponAttack.findById(weaponId)
-                .orElseThrow(() -> new InvalidAttackException(InvalidAttackException.Reason.UNKNOWN_WEAPON));
+    private WeaponAttack weaponOrFists(CombatStats attacker) {
+        return attacker.weaponId()
+                .map(id -> WeaponAttack.findById(id)
+                        .orElseThrow(() -> new InvalidAttackException(InvalidAttackException.Reason.UNKNOWN_WEAPON)))
+                .orElse(WeaponAttack.FISTS);
     }
 
     public record Output(UUID attackerId, UUID targetId, int roll, int attackTotal, int targetArmorClass,

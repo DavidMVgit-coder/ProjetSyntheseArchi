@@ -45,6 +45,18 @@ class WeaponAttackTest {
     }
 
     @Test
+    void aCriticalHitWithFistsRollsTwoFourSidedDiceAndAddsStrengthOnce() {
+        assertAttack(new WeaponAttack.Roll(20, 25, 30, Outcome.CRITICAL_HIT, 9), WeaponAttack.FISTS, 3, 1, 30,
+                new DieRoll(20, 20), new DieRoll(4, 2), new DieRoll(4, 4));
+    }
+
+    @Test
+    void aNaturalOneWithFistsMissesWithoutRollingDamage() {
+        assertAttack(new WeaponAttack.Roll(1, 8, 8, Outcome.CRITICAL_MISS, 0), WeaponAttack.FISTS, 5, 1, 8,
+                new DieRoll(20, 1));
+    }
+
+    @Test
     void aHitCannotDealNegativeDamage() {
         assertAttack(new WeaponAttack.Roll(18, 17, 10, Outcome.HIT, 0), WeaponAttack.DAGGER, 3, -3, 10,
                 new DieRoll(20, 18), new DieRoll(4, 1));

@@ -209,7 +209,6 @@ public class ApiExceptionHandler implements ExceptionMapper<Exception> {
             case AMBIGUOUS_GAME -> error(Response.Status.CONFLICT, "AMBIGUOUS_GAME", message);
             case ATTACKER_NOT_OWNED -> error(Response.Status.FORBIDDEN, "FORBIDDEN", message);
             case HERO_ELIMINATED -> error(Response.Status.CONFLICT, "HERO_OUT_OF_COMBAT", message);
-            case NO_WEAPON -> error(Response.Status.CONFLICT, "WEAPON_NOT_EQUIPPED", message);
             case UNKNOWN_WEAPON -> error(UNPROCESSABLE_ENTITY, "EQUIPMENT_NOT_ALLOWED", message);
         };
     }

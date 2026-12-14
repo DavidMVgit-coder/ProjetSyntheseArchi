@@ -38,10 +38,23 @@ class EquipmentApiHttpTest {
         JsonNode equipment = JSON.readTree(response.body());
         assertTrue(equipment.isArray());
         assertEquals(9, equipment.size());
-        JsonNode dagger = JSON.readTree("""
-                {"id":"dagger","name":"Dague","type":"WEAPON"}
+        assertContains(equipment, """
+                {"id":"dagger","name":"Dague","type":"WEAPON","damageDie":"1d4","ability":"DEXTERITY"}
                 """);
-        assertTrue(StreamSupport.stream(equipment.spliterator(), false).anyMatch(dagger::equals));
+        assertContains(equipment, """
+                {"id":"longsword","name":"Épée longue","type":"WEAPON","damageDie":"1d8","ability":"STRENGTH"}
+                """);
+        assertContains(equipment, """
+                {"id":"leather-armor","name":"Armure de cuir","type":"ARMOR","category":"LIGHT",
+                 "baseArmorClass":11,"ability":"DEXTERITY"}
+                """);
+        assertContains(equipment, """
+                {"id":"chain-mail","name":"Armure de mailles","type":"ARMOR","category":"HEAVY",
+                 "baseArmorClass":16,"ability":null}
+                """);
+        assertContains(equipment, """
+                {"id":"healing-potion","name":"Potion de soin","type":"POTION","healing":"2d4 + 2"}
+                """);
     }
 
     @Test
@@ -61,6 +74,12 @@ class EquipmentApiHttpTest {
 
         assertEquals(200, response.statusCode(), response.body());
         assertEquals(JSON.readTree("[]"), JSON.readTree(response.body()));
+    }
+
+    private void assertContains(JsonNode equipment, String expectedJson) throws Exception {
+        JsonNode expected = JSON.readTree(expectedJson);
+        assertTrue(StreamSupport.stream(equipment.spliterator(), false).anyMatch(expected::equals),
+                "Équipement absent du catalogue : " + expectedJson);
     }
 
     private HttpResponse<String> getEquipment(ResourceConfig configuration) throws Exception {

@@ -135,6 +135,14 @@ public class Hero {
         armorId = equipment.id();
     }
 
+    public synchronized void unequipWeapon() {
+        weaponId = null;
+    }
+
+    public synchronized void unequipArmor() {
+        armorId = null;
+    }
+
     private synchronized void checkCanEquip(Equipment equipment, EquipmentType expectedType) {
         Objects.requireNonNull(equipment, "L'équipement est obligatoire.");
 

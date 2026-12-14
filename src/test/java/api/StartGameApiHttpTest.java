@@ -2,17 +2,14 @@ package api;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import hero.infrastructure.InMemoryHeroRepository;
 import jakarta.annotation.Priority;
 import jakarta.ws.rs.Priorities;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerRequestFilter;
 import jakarta.ws.rs.core.SecurityContext;
 import lobby.application.port.HeroSummary;
-import lobby.domain.Lobby;
 import lobby.infrastructure.InMemoryActiveGames;
 import lobby.infrastructure.InMemoryHeroCatalog;
-import lobby.infrastructure.InMemoryLobbyRepository;
 import org.glassfish.grizzly.http.server.HttpServer;
 import org.glassfish.jersey.grizzly2.httpserver.GrizzlyHttpServerFactory;
 import org.junit.jupiter.api.AfterEach;
@@ -40,15 +37,11 @@ class StartGameApiHttpTest {
     private HttpClient client;
     private String baseUrl;
     private InMemoryHeroCatalog heroCatalog;
-    private InMemoryLobbyRepository lobbyRepository;
 
     @BeforeEach
     void startApi() {
         heroCatalog = new InMemoryHeroCatalog();
-        lobbyRepository = new InMemoryLobbyRepository();
-        ApiConfiguration configuration =
-                new ApiConfiguration(new InMemoryHeroRepository(), heroCatalog, new InMemoryActiveGames(),
-                        lobbyRepository);
+        ApiConfiguration configuration = new ApiConfiguration(heroCatalog, new InMemoryActiveGames());
         configuration.register(new TestAuthenticationFilter());
         server = GrizzlyHttpServerFactory.createHttpServer(URI.create("http://127.0.0.1:0/"), configuration);
         int port = server.getListeners().iterator().next().getPort();
@@ -67,7 +60,7 @@ class StartGameApiHttpTest {
         JsonNode thorin = createHero("Thorin", "DWARF", "WARRIOR", ALICE);
         JsonNode eldrin = createHero("Eldrin", "ELF", "MAGE", BOB);
         String lobbyId = createLobby("alice");
-        join(lobbyId, BOB);
+        assertEquals(201, join(lobbyId, "bob").statusCode());
         selectHero(lobbyId, ALICE, thorin, "alice");
         selectHero(lobbyId, BOB, eldrin, "bob");
 
@@ -111,7 +104,7 @@ class StartGameApiHttpTest {
     void everyMemberMustHaveSelectedAHero() throws Exception {
         JsonNode thorin = createHero("Thorin", "DWARF", "WARRIOR", ALICE);
         String lobbyId = createLobby("alice");
-        join(lobbyId, BOB);
+        assertEquals(201, join(lobbyId, "bob").statusCode());
         selectHero(lobbyId, ALICE, thorin, "alice");
 
         assertError(startGame(lobbyId, "alice"), 409, "PLAYERS_NOT_READY");
@@ -126,13 +119,14 @@ class StartGameApiHttpTest {
     }
 
     @Test
-    void afterTheStartNobodyCanLeaveOrChangeTheirHero() throws Exception {
+    void afterTheStartNobodyCanJoinLeaveOrChangeTheirHero() throws Exception {
         String lobbyId = readyLobby();
         JsonNode otherHero = createHero("Galad", "HUMAN", "CLERIC", BOB);
         assertEquals(201, startGame(lobbyId, "alice").statusCode());
 
         HttpResponse<String> leave = send(HttpRequest.newBuilder(
                 URI.create(baseUrl + "/lobbies/" + lobbyId + "/players/" + BOB)).DELETE(), "bob");
+        assertError(join(lobbyId, "carol"), 409, "GAME_ALREADY_STARTED");
         assertError(leave, 409, "GAME_ALREADY_STARTED");
         assertError(selectHero(lobbyId, BOB, otherHero, "bob"), 409, "GAME_ALREADY_STARTED");
     }
@@ -148,7 +142,7 @@ class StartGameApiHttpTest {
         JsonNode thorin = createHero("Thorin", "DWARF", "WARRIOR", ALICE);
         JsonNode eldrin = createHero("Eldrin", "ELF", "MAGE", BOB);
         String lobbyId = createLobby("alice");
-        join(lobbyId, BOB);
+        assertEquals(201, join(lobbyId, "bob").statusCode());
         assertEquals(200, selectHero(lobbyId, ALICE, thorin, "alice").statusCode());
         assertEquals(200, selectHero(lobbyId, BOB, eldrin, "bob").statusCode());
         return lobbyId;
@@ -174,10 +168,9 @@ class StartGameApiHttpTest {
         return JSON.readTree(response.body()).path("id").asText();
     }
 
-    private void join(String lobbyId, UUID playerId) {
-        Lobby lobby = lobbyRepository.findById(UUID.fromString(lobbyId)).orElseThrow();
-        lobby.join(playerId);
-        lobbyRepository.save(lobby);
+    private HttpResponse<String> join(String lobbyId, String token) throws Exception {
+        return send(HttpRequest.newBuilder(URI.create(baseUrl + "/lobbies/" + lobbyId + "/players"))
+                .POST(HttpRequest.BodyPublishers.noBody()), token);
     }
 
     private HttpResponse<String> selectHero(String lobbyId, UUID playerId, JsonNode hero, String token)
@@ -220,7 +213,8 @@ class StartGameApiHttpTest {
 
         private static final Map<String, String> IDENTITIES = Map.of(
                 "Bearer alice", ALICE.toString(),
-                "Bearer bob", BOB.toString());
+                "Bearer bob", BOB.toString(),
+                "Bearer carol", UUID.randomUUID().toString());
 
         @Override
         public void filter(ContainerRequestContext requestContext) {

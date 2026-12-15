@@ -96,9 +96,7 @@ class EquipmentApiHttpTest {
 
         assertEquals(404, response.statusCode(), response.body());
         JsonNode error = JSON.readTree(response.body());
-        assertEquals(404, error.path("status").asInt());
-        assertEquals("EQUIPMENT_NOT_FOUND", error.path("code").asText());
-        assertEquals(path, error.path("path").asText());
+        assertEquals("EQUIPMENT_NOT_FOUND", error.path("error").asText());
     }
 
     private void assertContains(JsonNode equipment, String expectedJson) throws Exception {

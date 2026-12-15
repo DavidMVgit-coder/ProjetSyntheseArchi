@@ -181,7 +181,7 @@ class GetGameApiHttpTest {
 
     private void assertError(HttpResponse<String> response, int status, String code) throws Exception {
         assertEquals(status, response.statusCode(), response.body());
-        assertEquals(code, JSON.readTree(response.body()).path("code").asText());
+        assertEquals(code, JSON.readTree(response.body()).path("error").asText());
     }
 
     @Priority(Priorities.AUTHENTICATION)

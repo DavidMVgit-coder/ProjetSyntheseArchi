@@ -121,7 +121,7 @@ class LeaveLobbyApiHttpTest {
     private void assertError(HttpResponse<String> response, int status, String code) throws Exception {
         assertEquals(status, response.statusCode(), response.body());
         JsonNode error = JSON.readTree(response.body());
-        assertEquals(code, error.path("code").asText());
+        assertEquals(code, error.path("error").asText());
     }
 
     @Priority(Priorities.AUTHENTICATION)

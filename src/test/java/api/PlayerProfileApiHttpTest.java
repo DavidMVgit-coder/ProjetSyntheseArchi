@@ -159,9 +159,8 @@ class PlayerProfileApiHttpTest {
     private void assertError(HttpResponse<String> response, int status, String code) throws Exception {
         assertEquals(status, response.statusCode(), response.body());
         JsonNode error = JSON.readTree(response.body());
-        assertEquals(status, error.path("status").asInt());
-        assertEquals(code, error.path("code").asText());
-        assertFalse(error.path("message").asText().isBlank());
+        assertEquals(code, error.path("error").asText());
+        assertFalse(error.path("description").asText().isBlank());
     }
 
     @Priority(Priorities.AUTHENTICATION)

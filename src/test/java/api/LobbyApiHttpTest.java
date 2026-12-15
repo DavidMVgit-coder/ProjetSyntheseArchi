@@ -21,7 +21,6 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.security.Principal;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 
@@ -212,11 +211,8 @@ class LobbyApiHttpTest {
         assertEquals(status, response.statusCode(), response.body());
         assertJson(response);
         JsonNode error = JSON.readTree(response.body());
-        assertEquals(status, error.path("status").asInt());
-        assertEquals(code, error.path("code").asText());
-        assertEquals("/lobbies", error.path("path").asText());
-        assertFalse(error.path("message").asText().isBlank());
-        Instant.parse(error.path("timestamp").asText());
+        assertEquals(code, error.path("error").asText());
+        assertFalse(error.path("description").asText().isBlank());
     }
 
     private void assertJson(HttpResponse<String> response) {

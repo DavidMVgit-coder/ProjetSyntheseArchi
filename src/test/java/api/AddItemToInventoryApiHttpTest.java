@@ -196,6 +196,6 @@ class AddItemToInventoryApiHttpTest {
     }
 
     private void assertError(HttpResponse<String> response, int status, String code) throws Exception {
-        assertEquals(code, assertJson(response, status).get("code").asText());
+        assertEquals(code, assertJson(response, status).get("error").asText());
     }
 }

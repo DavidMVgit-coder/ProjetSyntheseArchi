@@ -64,8 +64,8 @@ class SessionApiHttpTest {
 
         assertError(wrongPassword, 401, "INVALID_CREDENTIALS");
         assertError(unknownEmail, 401, "INVALID_CREDENTIALS");
-        assertEquals(JSON.readTree(wrongPassword.body()).path("message"),
-                JSON.readTree(unknownEmail.body()).path("message"));
+        assertEquals(JSON.readTree(wrongPassword.body()).path("description"),
+                JSON.readTree(unknownEmail.body()).path("description"));
     }
 
     @Test
@@ -127,6 +127,9 @@ class SessionApiHttpTest {
 
     private void assertError(HttpResponse<String> response, int status, String code) throws Exception {
         assertEquals(status, response.statusCode(), response.body());
-        assertEquals(code, JSON.readTree(response.body()).path("code").asText());
+        JsonNode error = JSON.readTree(response.body());
+        assertEquals(code, error.path("error").asText());
+        assertFalse(error.path("description").asText().isBlank());
+        assertEquals(2, error.size());
     }
 }

@@ -22,10 +22,8 @@ import hero.domain.exception.EquipmentNotAllowedException;
 import hero.domain.exception.ItemNotInInventoryException;
 import hero.domain.exception.ItemNotUsableException;
 import jakarta.ws.rs.WebApplicationException;
-import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import jakarta.ws.rs.core.UriInfo;
 import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
 import lobby.application.ForbiddenActionException;
@@ -49,7 +47,6 @@ import player.domain.exception.InvalidPlayerDataException;
 import player.domain.exception.PasswordTooShortException;
 import player.domain.exception.PseudonymAlreadyTakenException;
 
-import java.time.Instant;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -76,9 +73,6 @@ public class ApiExceptionHandler implements ExceptionMapper<Exception> {
     };
 
     private static final Logger LOGGER = Logger.getLogger(ApiExceptionHandler.class.getName());
-
-    @Context
-    private UriInfo uriInfo;
 
     @Override
     public Response toResponse(Exception exception) {
@@ -200,7 +194,7 @@ public class ApiExceptionHandler implements ExceptionMapper<Exception> {
             Response response = httpException.getResponse();
             return Response.fromResponse(response)
                     .type(MediaType.APPLICATION_JSON_TYPE)
-                    .entity(body(response.getStatus(), "HTTP_ERROR", response.getStatusInfo().getReasonPhrase()))
+                    .entity(new ApiErrorResponse("HTTP_ERROR", response.getStatusInfo().getReasonPhrase()))
                     .build();
         }
 
@@ -225,11 +219,8 @@ public class ApiExceptionHandler implements ExceptionMapper<Exception> {
     private Response error(Response.StatusType status, String code, String message) {
         return Response.status(status)
                 .type(MediaType.APPLICATION_JSON_TYPE)
-                .entity(body(status.getStatusCode(), code, message))
+                .entity(new ApiErrorResponse(code, message))
                 .build();
     }
 
-    private ApiErrorResponse body(int status, String code, String message) {
-        return new ApiErrorResponse(Instant.now(), status, code, message, uriInfo.getRequestUri().getRawPath());
-    }
 }

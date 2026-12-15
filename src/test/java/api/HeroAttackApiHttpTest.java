@@ -360,8 +360,7 @@ class HeroAttackApiHttpTest {
     private static void assertError(HttpResponse<String> response, int status, String code) throws Exception {
         assertEquals(status, response.statusCode(), response.body());
         JsonNode error = JSON.readTree(response.body());
-        assertEquals(code, error.path("code").asText());
-        assertEquals(response.uri().getPath(), error.path("path").asText());
+        assertEquals(code, error.path("error").asText());
     }
 
     private record DieRoll(int sides, int value) {

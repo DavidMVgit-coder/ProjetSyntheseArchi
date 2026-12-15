@@ -24,14 +24,13 @@ public class Hero {
     private final HeroClass heroClass;
     private final CharacteristicSet characteristics;
     private HealthPoints healthPoints;
-    private ManaPoints manaPoints;
     private Progression progression;
     private final List<String> inventory = new ArrayList<>();
     private String weaponId;
     private String armorId;
 
     public Hero(UUID ownerId, HeroName name, Species species, HeroClass heroClass, CharacteristicSet characteristics,
-                HealthPoints healthPoints, ManaPoints manaPoints, Progression progression)
+                HealthPoints healthPoints, Progression progression)
     {
         this.heroId = UUID.randomUUID();
         this.ownerId = ownerId;
@@ -40,7 +39,6 @@ public class Hero {
         this.heroClass = Objects.requireNonNull(heroClass);
         this.characteristics = Objects.requireNonNull(characteristics);
         this.healthPoints = Objects.requireNonNull(healthPoints);
-        this.manaPoints = Objects.requireNonNull(manaPoints);
         this.progression = Objects.requireNonNull(progression);
     }
 
@@ -54,23 +52,6 @@ public class Hero {
 
     public synchronized boolean isUnconscious() {
         return healthPoints.isUnconscious();
-    }
-
-    public synchronized boolean canCastSpell(int manaCost) {
-        return manaPoints.canCast(manaCost);
-    }
-
-    public synchronized void consumeMana(int manaCost) {
-        manaPoints = manaPoints.consume(manaCost);
-    }
-
-    public synchronized void regenerateMana(int amount) {
-        manaPoints = manaPoints.regenerate(amount);
-    }
-
-    public synchronized void rest() {
-        healthPoints = healthPoints.restoreFully();
-        manaPoints = manaPoints.restoreFully();
     }
 
     public synchronized ExperienceGain rewardElimination() {
@@ -212,10 +193,6 @@ public class Hero {
         return healthPoints;
     }
 
-    public synchronized ManaPoints getManaPoints() {
-        return manaPoints;
-    }
-
     public synchronized Progression getProgression() {
         return progression;
     }
@@ -223,6 +200,6 @@ public class Hero {
     @Override
     public synchronized String toString() {
         return name + " (Niveau " + progression.getLevel() + " " + heroClass + " " + species + ") — "
-                + healthPoints + ", " + manaPoints;
+                + healthPoints;
     }
 }

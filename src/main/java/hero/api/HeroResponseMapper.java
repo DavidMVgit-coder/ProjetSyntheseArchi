@@ -14,8 +14,6 @@ public final class HeroResponseMapper {
                 output.experience(),
                 output.currentHitPoints(),
                 output.maxHitPoints(),
-                output.currentMana(),
-                output.maxMana(),
                 output.weaponId(),
                 output.armorId(),
                 output.inventory(),

@@ -37,7 +37,7 @@ class ListHeroesUseCaseTest {
 
         Hero hero1 = HeroFactory.createHeroLevel1(playerA, new HeroName("Aragorn"), Species.HUMAN, HeroClass.WARRIOR, baseStats());
         Hero hero2 = HeroFactory.createHeroLevel1(playerA, new HeroName("Nat"), Species.ELF, HeroClass.RANGER, baseStats());
-        Hero hero3 = HeroFactory.createHeroLevel1(playerB, new HeroName("Steven"), Species.HUMAN, HeroClass.MAGE, baseStats());
+        Hero hero3 = HeroFactory.createHeroLevel1(playerB, new HeroName("Steven"), Species.HUMAN, HeroClass.RANGER, baseStats());
 
         repository.create(hero1);
         repository.create(hero2);

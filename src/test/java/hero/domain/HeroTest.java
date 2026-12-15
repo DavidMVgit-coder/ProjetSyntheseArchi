@@ -36,38 +36,6 @@ class HeroTest {
     }
 
     @Test
-    void consumesAndRegeneratesMana() {
-        Hero hero = mage();
-
-        hero.consumeMana(7);
-        assertEquals(3, hero.getManaPoints().getCurrent());
-        assertFalse(hero.canCastSpell(4));
-
-        hero.regenerateMana(100);
-        assertEquals(10, hero.getManaPoints().getCurrent());
-    }
-
-    @Test
-    void refusesASpellWithoutEnoughMana() {
-        Hero hero = mage();
-
-        assertThrows(IllegalStateException.class, () -> hero.consumeMana(11));
-        assertEquals(10, hero.getManaPoints().getCurrent());
-    }
-
-    @Test
-    void restRestoresHealthAndMana() {
-        Hero hero = mage();
-        hero.takeDamage(3);
-        hero.consumeMana(10);
-
-        hero.rest();
-
-        assertEquals(hero.getHealthPoints().getMaximum(), hero.getHealthPoints().getCurrent());
-        assertEquals(10, hero.getManaPoints().getCurrent());
-    }
-
-    @Test
     void gainsMaximumHealthForEachLevelGained() {
         Hero hero = warrior();
 
@@ -103,10 +71,6 @@ class HeroTest {
 
     private static Hero warrior() {
         return HeroFactory.createHeroLevel1(new HeroName("Bram"), Species.HUMAN, HeroClass.WARRIOR, values(10));
-    }
-
-    private static Hero mage() {
-        return HeroFactory.createHeroLevel1(new HeroName("Lyra"), Species.HUMAN, HeroClass.MAGE, values(10));
     }
 
     private static Map<Characteristic, Integer> values(int value) {

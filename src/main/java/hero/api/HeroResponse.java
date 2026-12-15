@@ -12,8 +12,6 @@ public record HeroResponse(
         int experience,
         int currentHitPoints,
         int maxHitPoints,
-        int currentMana,
-        int maxMana,
         String weaponId,
         String armorId,
         List<String> inventory,

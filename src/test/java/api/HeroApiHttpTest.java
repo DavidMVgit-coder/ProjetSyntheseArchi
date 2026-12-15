@@ -273,10 +273,9 @@ class HeroApiHttpTest {
         assertEquals("ELF", hero.path("species").asText());
         assertEquals("RANGER", hero.path("heroClass").asText());
         assertEquals(1, hero.path("level").asInt());
-        assertEquals(14, hero.size());
+        assertEquals(12, hero.size());
         assertTrue(hero.path("maxHitPoints").asInt() > 0);
         assertEquals(hero.path("maxHitPoints"), hero.path("currentHitPoints"));
-        assertEquals(hero.path("maxMana"), hero.path("currentMana"));
 
         URI location = URI.create(created.headers().firstValue("Location").orElseThrow());
         assertEquals(baseUri.resolve("heroes/" + id), location);
@@ -296,7 +295,7 @@ class HeroApiHttpTest {
         assertEquals("Thorin", hero.path("name").asText());
         assertEquals("DWARF", hero.path("species").asText());
         assertEquals("WARRIOR", hero.path("heroClass").asText());
-        assertEquals(14, hero.size());
+        assertEquals(12, hero.size());
     }
 
     @Test
@@ -311,7 +310,7 @@ class HeroApiHttpTest {
     @Test
     void listsOnlyAuthenticatedPlayersHeroesInCreationOrderWithSummaryFields() throws Exception {
         Hero firstAlice = createOwnedHero(ALICE, "Aragorn", Species.HUMAN, HeroClass.WARRIOR);
-        Hero bobHero = createOwnedHero(BOB, "Gandalf", Species.HUMAN, HeroClass.MAGE);
+        Hero bobHero = createOwnedHero(BOB, "Gandalf", Species.HUMAN, HeroClass.RANGER);
         Hero secondAlice = createOwnedHero(ALICE, "Legolas", Species.ELF, HeroClass.RANGER);
 
         heroRepository.create(firstAlice);

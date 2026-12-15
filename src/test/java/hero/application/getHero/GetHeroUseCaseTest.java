@@ -53,8 +53,6 @@ class GetHeroUseCaseTest {
         assertEquals(0, output.experience());
         assertEquals(thorin.getHealthPoints().getCurrent(), output.currentHitPoints());
         assertEquals(thorin.getHealthPoints().getMaximum(), output.maxHitPoints());
-        assertEquals(thorin.getManaPoints().getCurrent(), output.currentMana());
-        assertEquals(thorin.getManaPoints().getMaximum(), output.maxMana());
         assertNull(output.weaponId());
         assertNull(output.armorId());
         assertEquals(List.of("dagger", "healing-potion"), output.inventory());

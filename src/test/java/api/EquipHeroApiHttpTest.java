@@ -2,6 +2,7 @@ package api;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import hero.domain.Characteristic;
 import hero.domain.Hero;
 import hero.domain.HeroClass;
@@ -21,6 +22,9 @@ import org.glassfish.jersey.grizzly2.httpserver.GrizzlyHttpServerFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -128,6 +132,57 @@ class EquipHeroApiHttpTest {
     @Test
     void anUnauthenticatedPlayerGets401() throws Exception {
         assertError(equip("weapon", "{\"equipmentId\": \"dagger\"}", null), 401, "NOT_AUTHENTICATED");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"weapon, dagger", "armor, leather-armor"})
+    void unequippingOnlyClearsTheSelectedSlotAndTheItemCanBeEquippedAgain(String slot, String item) throws Exception {
+        ObjectNode equipped = equipBothSlots();
+        ObjectNode expected = equipped.deepCopy().putNull(slot + "Id");
+
+        assertEquals(expected, heroResponse(unequip(thorin.getHeroId(), slot, "alice")));
+        assertEquals(expected, heroResponse(unequip(thorin.getHeroId(), slot, "alice")));
+        assertEquals(expected, getHero());
+
+        String body = JSON.createObjectNode().put("equipmentId", item).toString();
+        assertEquals(equipped, heroResponse(equip(slot, body, "alice")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"weapon", "armor"})
+    void onlyTheAuthenticatedOwnerCanUnequipAnItem(String slot) throws Exception {
+        ObjectNode equipped = equipBothSlots();
+
+        assertError(unequip(thorin.getHeroId(), slot, null), 401, "NOT_AUTHENTICATED");
+        assertError(unequip(thorin.getHeroId(), slot, "bob"), 403, "FORBIDDEN");
+
+        assertEquals(equipped, getHero());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"weapon", "armor"})
+    void unequippingAnUnknownHeroReturns404(String slot) throws Exception {
+        assertError(unequip(UUID.randomUUID(), slot, "alice"), 404, "HERO_NOT_FOUND");
+    }
+
+    private ObjectNode equipBothSlots() throws Exception {
+        heroResponse(equip("weapon", "{\"equipmentId\":\"dagger\"}", "alice"));
+        return heroResponse(equip("armor", "{\"equipmentId\":\"leather-armor\"}", "alice"));
+    }
+
+    private ObjectNode getHero() throws Exception {
+        URI uri = URI.create(baseUrl + "/heroes/" + thorin.getHeroId());
+        return heroResponse(send(HttpRequest.newBuilder(uri).GET(), "alice"));
+    }
+
+    private ObjectNode heroResponse(HttpResponse<String> response) throws Exception {
+        assertEquals(200, response.statusCode(), response.body());
+        return JSON.readValue(response.body(), ObjectNode.class);
+    }
+
+    private HttpResponse<String> unequip(UUID heroId, String slot, String token) throws Exception {
+        URI uri = URI.create(baseUrl + "/heroes/" + heroId + "/" + slot);
+        return send(HttpRequest.newBuilder(uri).DELETE(), token);
     }
 
     private HttpResponse<String> equip(String slot, String body, String token) throws Exception {

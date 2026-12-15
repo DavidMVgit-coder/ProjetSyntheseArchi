@@ -5,10 +5,12 @@ import hero.application.createHero.CreateHeroUseCase;
 import hero.application.equipHero.EquipHeroUseCase;
 import hero.application.getHero.GetHeroUseCase;
 import hero.application.listHeroes.ListHeroesUseCase;
+import hero.application.unequipHero.UnequipHeroUseCase;
 import hero.application.useItem.UseItemUseCase;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotAuthorizedException;
 import jakarta.ws.rs.POST;
@@ -34,17 +36,19 @@ public class HeroResource {
     private final CreateHeroUseCase createHeroUseCase;
     private final GetHeroUseCase getHeroUseCase;
     private final EquipHeroUseCase equipHeroUseCase;
+    private final UnequipHeroUseCase unequipHeroUseCase;
     private final UseItemUseCase useItemUseCase;
     private final CreateHeroRequestMapper requestMapper;
     private final HeroResponseMapper responseMapper;
 
     @Inject
     public HeroResource(CreateHeroUseCase createHeroUseCase, GetHeroUseCase getHeroUseCase,
-                        EquipHeroUseCase equipHeroUseCase, UseItemUseCase useItemUseCase,
-                        ListHeroesUseCase listHeroesUseCase) {
+                        EquipHeroUseCase equipHeroUseCase, UnequipHeroUseCase unequipHeroUseCase,
+                        UseItemUseCase useItemUseCase, ListHeroesUseCase listHeroesUseCase) {
         this.createHeroUseCase = createHeroUseCase;
         this.getHeroUseCase = getHeroUseCase;
         this.equipHeroUseCase = equipHeroUseCase;
+        this.unequipHeroUseCase = unequipHeroUseCase;
         this.useItemUseCase = useItemUseCase;
         this.listHeroesUseCase = listHeroesUseCase;
         this.requestMapper = new CreateHeroRequestMapper();
@@ -99,6 +103,20 @@ public class HeroResource {
         UUID playerId = authenticatedPlayerId(securityContext);
         String equipmentId = requiredEquipmentId(request == null ? null : request.equipmentId());
         return responseMapper.toResponse(equipHeroUseCase.equipArmor(heroId, equipmentId, playerId));
+    }
+
+    @DELETE
+    @Path("/{id}/weapon")
+    public HeroResponse unequipWeapon(@PathParam("id") UUID heroId, @Context SecurityContext securityContext) {
+        UUID playerId = authenticatedPlayerId(securityContext);
+        return responseMapper.toResponse(unequipHeroUseCase.unequipWeapon(heroId, playerId));
+    }
+
+    @DELETE
+    @Path("/{id}/armor")
+    public HeroResponse unequipArmor(@PathParam("id") UUID heroId, @Context SecurityContext securityContext) {
+        UUID playerId = authenticatedPlayerId(securityContext);
+        return responseMapper.toResponse(unequipHeroUseCase.unequipArmor(heroId, playerId));
     }
 
     @POST

@@ -113,6 +113,42 @@ class HeroEquipTest {
     }
 
     @Test
+    void unequippingAWeaponKeepsTheArmorAndEveryCopyInTheInventory() {
+        Hero warrior = equippedWarrior();
+        warrior.addToInventory("longsword");
+
+        warrior.unequipWeapon();
+
+        assertEquals(Optional.empty(), warrior.getWeaponId());
+        assertEquals(Optional.of("chain-mail"), warrior.getArmorId());
+        assertEquals(List.of("longsword", "chain-mail", "longsword"), warrior.getInventory());
+    }
+
+    @Test
+    void unequippingArmorRestoresTheUnarmoredDefenseAndKeepsTheWeapon() {
+        Hero warrior = equippedWarrior();
+
+        warrior.unequipArmor();
+
+        assertEquals(Optional.empty(), warrior.getArmorId());
+        assertEquals(12, warrior.getArmorClass());
+        assertEquals(Optional.of("longsword"), warrior.getWeaponId());
+        assertEquals(List.of("longsword", "chain-mail"), warrior.getInventory());
+    }
+
+    @Test
+    void unequippingEmptySlotsLeavesTheHeroUnchanged() {
+        Hero warrior = hero(HeroClass.WARRIOR);
+
+        warrior.unequipWeapon();
+        warrior.unequipArmor();
+
+        assertEquals(Optional.empty(), warrior.getWeaponId());
+        assertEquals(Optional.empty(), warrior.getArmorId());
+        assertEquals(List.of(), warrior.getInventory());
+    }
+
+    @Test
     void armorClassDependsOnTheWornArmor() {
         Hero warrior = hero(HeroClass.WARRIOR, 14);
         warrior.addToInventory("leather-armor");
@@ -125,6 +161,15 @@ class HeroEquipTest {
 
         warrior.equipArmor(CHAIN_MAIL);
         assertEquals(16, warrior.getArmorClass());
+    }
+
+    private static Hero equippedWarrior() {
+        Hero warrior = hero(HeroClass.WARRIOR, 14);
+        warrior.addToInventory(LONGSWORD.id());
+        warrior.addToInventory(CHAIN_MAIL.id());
+        warrior.equipWeapon(LONGSWORD);
+        warrior.equipArmor(CHAIN_MAIL);
+        return warrior;
     }
 
     private static Hero hero(HeroClass heroClass) {

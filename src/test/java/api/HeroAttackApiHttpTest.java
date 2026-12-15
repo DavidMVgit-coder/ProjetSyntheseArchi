@@ -183,6 +183,33 @@ class HeroAttackApiHttpTest {
     }
 
     @Test
+    void unequippingDuringTheGameChangesTheNextAttackAndDefense() throws Exception {
+        target.addToInventory("chain-mail");
+        target.equipArmor(new InMemoryEquipmentCatalog().findById("chain-mail").orElseThrow());
+        assertEquals(16, target.getArmorClass());
+
+        HttpResponse<String> weapon = unequip(attacker, "weapon", attackerPlayer);
+        assertEquals(200, weapon.statusCode(), weapon.body());
+        HttpResponse<String> armor = unequip(target, "armor", targetPlayer);
+        assertEquals(200, armor.statusCode(), armor.body());
+
+        rolls.addAll(List.of(new DieRoll(20, 10), new DieRoll(4, 3)));
+        assertResult(attack(attacker, target, attackerPlayer), expectedAttack(10, 12, "HIT", 3, 9));
+    }
+
+    @Test
+    void anEliminatedHeroCannotUnequipUntilTheGameEnds() throws Exception {
+        Game nextGame = startThreePlayerGame();
+        nextGame.damage(attacker.getHeroId(), 12);
+
+        assertError(unequip(attacker, "weapon", attackerPlayer), 409, "HERO_OUT_OF_COMBAT");
+        assertEquals("dagger", attacker.getWeaponId().orElseThrow());
+
+        nextGame.damage(target.getHeroId(), 12);
+        assertEquals(200, unequip(attacker, "weapon", attackerPlayer).statusCode());
+    }
+
+    @Test
     void anUnknownAttackerOrTargetReturns404() throws Exception {
         UUID unknown = UUID.randomUUID();
 
@@ -230,11 +257,7 @@ class HeroAttackApiHttpTest {
 
     @Test
     void anEliminatedHeroReturnsDifferentErrorsAsAttackerAndTarget() throws Exception {
-        game.damage(target.getHeroId(), 12);
-        Hero third = createHero(UUID.randomUUID(), "Cara");
-        Game nextGame = new Game(games.nextId(), UUID.randomUUID(),
-                List.of(participant(attacker), participant(target), participant(third)));
-        games.create(nextGame);
+        Game nextGame = startThreePlayerGame();
         nextGame.damage(target.getHeroId(), 12);
 
         assertError(attack(attacker, target, attackerPlayer), 409, "TARGET_OUT_OF_COMBAT");
@@ -246,6 +269,15 @@ class HeroAttackApiHttpTest {
         assertError(attack(attacker, target, null), 401, "NOT_AUTHENTICATED");
         assertError(attack(attacker, target, targetPlayer), 403, "FORBIDDEN");
         assertEquals(12, hitPointsInGame(target));
+    }
+
+    private Game startThreePlayerGame() {
+        game.damage(target.getHeroId(), 12);
+        Hero third = createHero(UUID.randomUUID(), "Cara");
+        Game nextGame = new Game(games.nextId(), UUID.randomUUID(),
+                List.of(participant(attacker), participant(target), participant(third)));
+        games.create(nextGame);
+        return nextGame;
     }
 
     private int roll(int sides) {
@@ -273,6 +305,14 @@ class HeroAttackApiHttpTest {
     private static Participant participant(Hero hero) {
         return Participant.withFullHealth(hero.getOwnerId().orElseThrow(), hero.getHeroId(), hero.getName().getValue(),
                 hero.getHealthPoints().getMaximum());
+    }
+
+    private HttpResponse<String> unequip(Hero hero, String slot, UUID player) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(baseUri.resolve("heroes/" + hero.getHeroId() + "/" + slot))
+                .timeout(Duration.ofSeconds(5))
+                .header("Authorization", "Bearer " + player)
+                .DELETE().build();
+        return client.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     private HttpResponse<String> attack(Hero attacker, Hero target, UUID player) throws Exception {

@@ -2,11 +2,6 @@ package api;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.annotation.Priority;
-import jakarta.ws.rs.Priorities;
-import jakarta.ws.rs.container.ContainerRequestContext;
-import jakarta.ws.rs.container.ContainerRequestFilter;
-import jakarta.ws.rs.core.SecurityContext;
 import org.glassfish.grizzly.http.server.HttpServer;
 import org.glassfish.jersey.grizzly2.httpserver.GrizzlyHttpServerFactory;
 import org.junit.jupiter.api.AfterEach;
@@ -19,11 +14,11 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.security.Principal;
 import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
 
+import static api.ApiAssertions.assertError;
 import static java.net.HttpURLConnection.HTTP_CONFLICT;
 import static java.net.HttpURLConnection.HTTP_CREATED;
 import static java.net.HttpURLConnection.HTTP_UNAUTHORIZED;
@@ -43,6 +38,13 @@ class LobbyApiHttpTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final UUID ALICE = UUID.fromString("8feadfd3-8280-4d70-8770-fc28c6641c22");
     private static final UUID BOB = UUID.fromString("a8bf2f4e-7551-4fb4-bddf-0ee2d921d101");
+    private static final String REGISTERED_PLAYER = "player:";
+    private static final Map<String, String> IDENTITIES = Map.of(
+            "alice", ALICE.toString(),
+            "bob", BOB.toString(),
+            "invalid-identity", "not-a-uuid",
+            "abbreviated-identity", "1-1-1-1-1",
+            "blank-identity", " ");
 
     private HttpServer server;
     private HttpClient client;
@@ -51,7 +53,8 @@ class LobbyApiHttpTest {
     @BeforeEach
     void startApi() throws Exception {
         ApiConfiguration configuration = new ApiConfiguration();
-        configuration.register(new TestAuthenticationFilter());
+        configuration.register(new TestAuthenticationFilter(
+                token -> token.startsWith(REGISTERED_PLAYER) ? token.substring(REGISTERED_PLAYER.length()) : IDENTITIES.get(token)));
         server = GrizzlyHttpServerFactory.createHttpServer(SERVER_BIND_URI, configuration);
         int port = server.getListeners().iterator().next().getPort();
         lobbiesUri = URI.create("http://127.0.0.1:" + port + "/lobbies");
@@ -207,59 +210,7 @@ class LobbyApiHttpTest {
         return client.send(request.timeout(REQUEST_TIMEOUT).build(), HttpResponse.BodyHandlers.ofString());
     }
 
-    private void assertError(HttpResponse<String> response, int status, String code) throws Exception {
-        assertEquals(status, response.statusCode(), response.body());
-        assertJson(response);
-        JsonNode error = JSON.readTree(response.body());
-        assertEquals(code, error.path("error").asText());
-        assertFalse(error.path("description").asText().isBlank());
-    }
-
     private void assertJson(HttpResponse<String> response) {
         assertTrue(response.headers().firstValue("Content-Type").orElse("").startsWith("application/json"));
-    }
-
-    @Priority(Priorities.AUTHENTICATION)
-    private static final class TestAuthenticationFilter implements ContainerRequestFilter {
-
-        private static final String REGISTERED_PLAYER = "Bearer player:";
-        private static final Map<String, String> IDENTITIES = Map.of(
-                "Bearer alice", ALICE.toString(),
-                "Bearer bob", BOB.toString(),
-                "Bearer invalid-identity", "not-a-uuid",
-                "Bearer abbreviated-identity", "1-1-1-1-1",
-                "Bearer blank-identity", " ");
-
-        @Override
-        public void filter(ContainerRequestContext requestContext) {
-            String authorization = requestContext.getHeaderString("Authorization");
-            String playerId = authorization != null && authorization.startsWith(REGISTERED_PLAYER)
-                    ? authorization.substring(REGISTERED_PLAYER.length())
-                    : authorization == null ? null : IDENTITIES.get(authorization);
-            if (playerId == null) {
-                return;
-            }
-            requestContext.setSecurityContext(new SecurityContext() {
-                @Override
-                public Principal getUserPrincipal() {
-                    return () -> playerId;
-                }
-
-                @Override
-                public boolean isUserInRole(String role) {
-                    return false;
-                }
-
-                @Override
-                public boolean isSecure() {
-                    return false;
-                }
-
-                @Override
-                public String getAuthenticationScheme() {
-                    return "TEST";
-                }
-            });
-        }
     }
 }

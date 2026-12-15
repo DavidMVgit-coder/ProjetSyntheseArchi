@@ -6,11 +6,6 @@ import hero.api.EquipmentResource;
 import hero.application.getEquipment.GetEquipmentUseCase;
 import hero.application.listEquipment.ListEquipmentUseCase;
 import hero.application.port.EquipmentCatalog;
-import jakarta.annotation.Priority;
-import jakarta.ws.rs.Priorities;
-import jakarta.ws.rs.container.ContainerRequestContext;
-import jakarta.ws.rs.container.ContainerRequestFilter;
-import jakarta.ws.rs.core.SecurityContext;
 import org.glassfish.grizzly.http.server.HttpServer;
 import org.glassfish.hk2.utilities.binding.AbstractBinder;
 import org.glassfish.jersey.grizzly2.httpserver.GrizzlyHttpServerFactory;
@@ -22,7 +17,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.security.Principal;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
@@ -139,40 +133,6 @@ class EquipmentApiHttpTest {
             return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
         } finally {
             server.shutdownNow();
-        }
-    }
-
-    @Priority(Priorities.AUTHENTICATION)
-    private static final class TestAuthenticationFilter implements ContainerRequestFilter {
-
-        @Override
-        public void filter(ContainerRequestContext requestContext) {
-            String authorization = requestContext.getHeaderString("Authorization");
-            if (authorization == null) {
-                return;
-            }
-            String playerId = authorization.substring("Bearer ".length());
-            requestContext.setSecurityContext(new SecurityContext() {
-                @Override
-                public Principal getUserPrincipal() {
-                    return () -> playerId;
-                }
-
-                @Override
-                public boolean isUserInRole(String role) {
-                    return false;
-                }
-
-                @Override
-                public boolean isSecure() {
-                    return false;
-                }
-
-                @Override
-                public String getAuthenticationScheme() {
-                    return "TEST";
-                }
-            });
         }
     }
 }

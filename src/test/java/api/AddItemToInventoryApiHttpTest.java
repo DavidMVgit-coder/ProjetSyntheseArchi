@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import static api.ApiAssertions.assertError;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -195,10 +196,6 @@ class AddItemToInventoryApiHttpTest {
         assertEquals(status, response.statusCode(), response.body());
         assertTrue(response.headers().firstValue("Content-Type").orElseThrow().startsWith("application/json"));
         return JSON.readTree(response.body());
-    }
-
-    private void assertError(HttpResponse<String> response, int status, String code) throws Exception {
-        assertEquals(code, assertJson(response, status).get("error").asText());
     }
 
     private static List<String> ids(JsonNode items) {

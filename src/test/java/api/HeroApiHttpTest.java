@@ -10,11 +10,6 @@ import hero.domain.HeroFactory;
 import hero.domain.HeroName;
 import hero.domain.Species;
 import hero.infrastructure.InMemoryHeroRepository;
-import jakarta.annotation.Priority;
-import jakarta.ws.rs.Priorities;
-import jakarta.ws.rs.container.ContainerRequestContext;
-import jakarta.ws.rs.container.ContainerRequestFilter;
-import jakarta.ws.rs.core.SecurityContext;
 import lobby.infrastructure.InMemoryActiveGames;
 import lobby.infrastructure.InMemoryHeroCatalog;
 import org.glassfish.grizzly.http.server.HttpServer;
@@ -31,7 +26,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.security.Principal;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -40,6 +34,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import static api.ApiAssertions.assertError;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -48,6 +43,7 @@ class HeroApiHttpTest {
 
     private static final UUID ALICE = UUID.fromString("8feadfd3-8280-4d70-8770-fc28c6641c22");
     private static final UUID BOB = UUID.fromString("a8bf2f4e-7551-4fb4-bddf-0ee2d921d101");
+    private static final Map<String, String> PLAYERS = Map.of("alice", ALICE.toString(), "bob", BOB.toString());
 
     private static final ObjectMapper JSON = new ObjectMapper();
     private static HttpServer server;
@@ -60,7 +56,7 @@ class HeroApiHttpTest {
         heroRepository = new InMemoryHeroRepository();
         ApiConfiguration configuration = new ApiConfiguration(heroRepository,
                 new InMemoryHeroCatalog(), new InMemoryActiveGames());
-        configuration.register(new TestAuthenticationFilter());
+        configuration.register(new TestAuthenticationFilter(token -> PLAYERS.getOrDefault(token, token)));
         server = GrizzlyHttpServerFactory.createHttpServer(URI.create("http://127.0.0.1:0/"), configuration);
         int port = server.getListeners().iterator().next().getPort();
         baseUri = URI.create("http://127.0.0.1:" + port + "/");
@@ -85,7 +81,7 @@ class HeroApiHttpTest {
         HttpResponse<String> response = send(HttpRequest.newBuilder(baseUri.resolve("heroes"))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(validHero("Eowyn"))).build());
-        assertError(response, 401, "NOT_AUTHENTICATED", "/heroes");
+        assertError(response, 401, "NOT_AUTHENTICATED");
         assertTrue(heroRepository.findByOwnerId(ALICE).isEmpty());
     }
 
@@ -93,7 +89,7 @@ class HeroApiHttpTest {
     void h1RejectsMissingAbilitiesWithoutCreatingHero() throws Exception {
         ObjectNode body = (ObjectNode) JSON.readTree(validHero("Eowyn"));
         body.remove("abilities");
-        assertError(post(body.toString()), 400, "INVALID_REQUEST", "/heroes");
+        assertError(post(body.toString()), 400, "INVALID_REQUEST");
         assertTrue(heroRepository.findByOwnerId(ALICE).isEmpty());
     }
 
@@ -101,7 +97,7 @@ class HeroApiHttpTest {
     void h1RejectsMissingAbilityWithoutCreatingHero() throws Exception {
         ObjectNode body = (ObjectNode) JSON.readTree(validHero("Eowyn"));
         ((ObjectNode) body.path("abilities")).remove("wisdom");
-        assertError(post(body.toString()), 400, "INVALID_REQUEST", "/heroes");
+        assertError(post(body.toString()), 400, "INVALID_REQUEST");
         assertTrue(heroRepository.findByOwnerId(ALICE).isEmpty());
     }
 
@@ -112,14 +108,14 @@ class HeroApiHttpTest {
                 .header("Content-Type", "application/json")
                 .header("Authorization", "Bearer bob")
                 .POST(HttpRequest.BodyPublishers.ofString(validHero("thorin"))).build());
-        assertError(response, 409, "HERO_NAME_TAKEN", "/heroes");
+        assertError(response, 409, "HERO_NAME_TAKEN");
     }
 
     @Test
     void h1RejectsUnsupportedHeroClass() throws Exception {
         ObjectNode body = (ObjectNode) JSON.readTree(validHero("Eowyn"));
         body.put("heroClass", "MAGE");
-        assertError(post(body.toString()), 400, "INVALID_REQUEST", "/heroes");
+        assertError(post(body.toString()), 400, "INVALID_REQUEST");
         assertTrue(heroRepository.findByOwnerId(ALICE).isEmpty());
     }
 
@@ -141,7 +137,7 @@ class HeroApiHttpTest {
     @ParameterizedTest
     @ValueSource(strings = {"", "A", " Mage", "Mage ", "Mage123", "Thorin!", "ABCDEFGHIJKLMNOPQRSTUVWXYZABCDE"})
     void h1RejectsInvalidNames(String name) throws Exception {
-        assertError(post(h1Body(name).toString()), 422, "INVALID_HERO_NAME", "/heroes");
+        assertError(post(h1Body(name).toString()), 422, "INVALID_HERO_NAME");
         assertTrue(heroRepository.findByOwnerId(ALICE).isEmpty());
     }
 
@@ -172,7 +168,7 @@ class HeroApiHttpTest {
     void h1RejectsEveryMissingAbility(String field) throws Exception {
         ObjectNode body = h1Body("Thorin");
         ((ObjectNode) body.path("abilities")).remove(field);
-        assertError(post(body.toString()), 400, "INVALID_REQUEST", "/heroes");
+        assertError(post(body.toString()), 400, "INVALID_REQUEST");
         assertTrue(heroRepository.findByOwnerId(ALICE).isEmpty());
     }
 
@@ -181,7 +177,7 @@ class HeroApiHttpTest {
     void h1RejectsOutOfRangeAbilities(String field, int score) throws Exception {
         ObjectNode body = h1Body("Thorin");
         ((ObjectNode) body.path("abilities")).put(field, score);
-        assertError(post(body.toString()), 422, "INVALID_ABILITY_SCORE", "/heroes");
+        assertError(post(body.toString()), 422, "INVALID_ABILITY_SCORE");
         assertTrue(heroRepository.findByOwnerId(ALICE).isEmpty());
     }
 
@@ -309,7 +305,6 @@ class HeroApiHttpTest {
         assertEquals(403, getWithAuth("heroes/" + thorin.getHeroId(), "bob").statusCode());
     }
 
-
     @Test
     void listsOnlyAuthenticatedPlayersHeroesInCreationOrderWithSummaryFields() throws Exception {
         Hero firstAlice = createOwnedHero(ALICE, "Aragorn", Species.HUMAN, HeroClass.WARRIOR);
@@ -338,7 +333,6 @@ class HeroApiHttpTest {
         assertFalse(hero1.has("hitPoints"));
         assertFalse(hero1.has("inventory"));
 
-
         JsonNode hero2 = list.get(1);
         assertEquals(secondAlice.getHeroId().toString(), hero2.path("id").asText());
         assertEquals("Legolas", hero2.path("name").asText());
@@ -362,9 +356,8 @@ class HeroApiHttpTest {
 
     @Test
     void rejectsUnauthenticatedListHeroesRequest() throws Exception {
-        assertError(get("heroes"), 401, "NOT_AUTHENTICATED", "/heroes");
+        assertError(get("heroes"), 401, "NOT_AUTHENTICATED");
     }
-
 
     @Test
     void readsAnAddedItemInTheHeroInventory() throws Exception {
@@ -389,18 +382,18 @@ class HeroApiHttpTest {
     @Test
     void rejectsDuplicateHeroNames() throws Exception {
         assertEquals(201, post(validHero("Luna")).statusCode());
-        assertError(post(validHero("Luna")), 409, "HERO_NAME_TAKEN", "/heroes");
+        assertError(post(validHero("Luna")), 409, "HERO_NAME_TAKEN");
     }
 
     @Test
     void returnsNotFoundForAnUnknownHero() throws Exception {
         String path = "heroes/00000000-0000-0000-0000-000000000000";
-        assertError(getWithAuth(path, "alice"), 404, "HERO_NOT_FOUND", "/" + path);
+        assertError(getWithAuth(path, "alice"), 404, "HERO_NOT_FOUND");
     }
 
     @Test
     void rejectsInvalidHeroIds() throws Exception {
-        assertError(getWithAuth("heroes/not-a-uuid", "alice"), 400, "INVALID_REQUEST", "/heroes/not-a-uuid");
+        assertError(getWithAuth("heroes/not-a-uuid", "alice"), 400, "INVALID_REQUEST");
     }
 
     @ParameterizedTest
@@ -409,7 +402,7 @@ class HeroApiHttpTest {
         ObjectNode request = (ObjectNode) JSON.readTree(validHero("Invalid hero"));
         request.set(field, JSON.valueToTree(value));
 
-        assertError(post(JSON.writeValueAsString(request)), 400, "INVALID_REQUEST", "/heroes");
+        assertError(post(JSON.writeValueAsString(request)), 400, "INVALID_REQUEST");
     }
 
     static Stream<Arguments> invalidHeroFields() {
@@ -424,12 +417,12 @@ class HeroApiHttpTest {
     @ParameterizedTest
     @ValueSource(strings = {"", "null", "{\"name\":", "[]", "{\"strength\":\"abc\"}"})
     void rejectsMissingOrUnreadableRequestBodies(String body) throws Exception {
-        assertError(post(body), 400, "INVALID_REQUEST", "/heroes");
+        assertError(post(body), 400, "INVALID_REQUEST");
     }
 
     @Test
     void preservesNotFoundForUnknownRoutes() throws Exception {
-        assertError(get("unknown-route"), 404, "HTTP_ERROR", "/unknown-route");
+        assertError(get("unknown-route"), 404, "HTTP_ERROR");
     }
 
     @Test
@@ -437,7 +430,7 @@ class HeroApiHttpTest {
         HttpResponse<String> response = send(HttpRequest.newBuilder(baseUri.resolve("heroes"))
                 .PUT(HttpRequest.BodyPublishers.noBody()).build());
 
-        assertError(response, 405, "HTTP_ERROR", "/heroes");
+        assertError(response, 405, "HTTP_ERROR");
         assertTrue(response.headers().allValues("Allow").stream().anyMatch(value -> value.contains("POST")));
     }
 
@@ -447,7 +440,7 @@ class HeroApiHttpTest {
                 .header("Content-Type", "text/plain")
                 .POST(HttpRequest.BodyPublishers.ofString(validHero("Mira"))).build());
 
-        assertError(response, 415, "HTTP_ERROR", "/heroes");
+        assertError(response, 415, "HTTP_ERROR");
     }
 
     private static Hero createOwnedHero(UUID ownerId, String name, Species species, HeroClass heroClass) {
@@ -481,15 +474,6 @@ class HeroApiHttpTest {
         return client.send(timedRequest, HttpResponse.BodyHandlers.ofString());
     }
 
-    private static void assertError(HttpResponse<String> response, int status, String code, String path)
-            throws Exception {
-        assertEquals(status, response.statusCode(), response.body());
-        assertJson(response);
-        JsonNode error = JSON.readTree(response.body());
-        assertEquals(code, error.path("error").asText());
-        assertFalse(error.path("description").asText().isBlank());
-    }
-
     private static void assertJson(HttpResponse<String> response) {
         assertTrue(response.headers().firstValue("Content-Type").orElse("").startsWith("application/json"),
                 () -> "Réponse attendue en JSON : " + response.headers().map() + " " + response.body());
@@ -511,43 +495,6 @@ class HeroApiHttpTest {
                   }
                 }
                 """.formatted(name);
-    }
-
-    @Priority(Priorities.AUTHENTICATION)
-    private static final class TestAuthenticationFilter implements ContainerRequestFilter {
-
-        private static final Map<String, String> PLAYERS = Map.of("alice", ALICE.toString(), "bob", BOB.toString());
-
-        @Override
-        public void filter(ContainerRequestContext requestContext) {
-            String authorization = requestContext.getHeaderString("Authorization");
-            if (authorization == null || !authorization.startsWith("Bearer ")) {
-                return;
-            }
-            String token = authorization.substring("Bearer ".length());
-            String playerId = PLAYERS.getOrDefault(token, token);
-            requestContext.setSecurityContext(new SecurityContext() {
-                @Override
-                public Principal getUserPrincipal() {
-                    return () -> playerId;
-                }
-
-                @Override
-                public boolean isUserInRole(String role) {
-                    return false;
-                }
-
-                @Override
-                public boolean isSecure() {
-                    return false;
-                }
-
-                @Override
-                public String getAuthenticationScheme() {
-                    return "TEST";
-                }
-            });
-        }
     }
 
     private static List<String> ids(JsonNode items) {

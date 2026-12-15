@@ -13,6 +13,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 
+import static api.ApiAssertions.assertError;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
@@ -123,13 +124,5 @@ class SessionApiHttpTest {
             request.header("Authorization", "Bearer " + token);
         }
         return client.send(request.timeout(TIMEOUT).build(), HttpResponse.BodyHandlers.ofString());
-    }
-
-    private void assertError(HttpResponse<String> response, int status, String code) throws Exception {
-        assertEquals(status, response.statusCode(), response.body());
-        JsonNode error = JSON.readTree(response.body());
-        assertEquals(code, error.path("error").asText());
-        assertFalse(error.path("description").asText().isBlank());
-        assertEquals(2, error.size());
     }
 }

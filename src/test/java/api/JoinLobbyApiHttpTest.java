@@ -20,6 +20,7 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.UUID;
 
+import static api.ApiAssertions.assertError;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -196,13 +197,6 @@ class JoinLobbyApiHttpTest {
         assertEquals(pseudonym, player.path("pseudonym").asText());
         assertTrue(player.path("hero").isNull());
         assertFalse(player.has("email"));
-    }
-
-    private void assertError(HttpResponse<String> response, int status, String code) throws Exception {
-        assertEquals(status, response.statusCode(), response.body());
-        JsonNode error = JSON.readTree(response.body());
-        assertEquals(code, error.path("error").asText());
-        assertFalse(error.path("description").asText().isBlank());
     }
 
     private record Session(String playerId, String token) {

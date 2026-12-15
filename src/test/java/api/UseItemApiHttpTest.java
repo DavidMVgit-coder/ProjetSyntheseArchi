@@ -10,11 +10,6 @@ import hero.domain.HeroFactory;
 import hero.domain.HeroName;
 import hero.domain.Species;
 import hero.infrastructure.InMemoryHeroRepository;
-import jakarta.annotation.Priority;
-import jakarta.ws.rs.Priorities;
-import jakarta.ws.rs.container.ContainerRequestContext;
-import jakarta.ws.rs.container.ContainerRequestFilter;
-import jakarta.ws.rs.core.SecurityContext;
 import lobby.infrastructure.InMemoryActiveGames;
 import lobby.infrastructure.InMemoryHeroCatalog;
 import lobby.infrastructure.InMemoryLobbyRepository;
@@ -28,7 +23,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.security.Principal;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
@@ -36,6 +30,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import static api.ApiAssertions.assertError;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -64,7 +59,8 @@ class UseItemApiHttpTest {
         ApiConfiguration configuration = new ApiConfiguration(heroRepository, new InMemoryHeroCatalog(),
                 new InMemoryActiveGames(), new InMemoryLobbyRepository(), new InMemoryGameRepository(),
                 eliminatedHeroes::contains);
-        configuration.register(new TestAuthenticationFilter());
+        configuration.register(new TestAuthenticationFilter(
+                Map.of("alice", ALICE.toString(), "bob", BOB.toString())::get));
         server = GrizzlyHttpServerFactory.createHttpServer(URI.create("http://127.0.0.1:0/"), configuration);
         int port = server.getListeners().iterator().next().getPort();
         baseUrl = "http://127.0.0.1:" + port;
@@ -173,55 +169,11 @@ class UseItemApiHttpTest {
         return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
-    private void assertError(HttpResponse<String> response, int status, String code) throws Exception {
-        assertEquals(status, response.statusCode(), response.body());
-        JsonNode error = JSON.readTree(response.body());
-        assertEquals(code, error.path("error").asText());
-    }
-
     private static Map<Characteristic, Integer> values() {
         Map<Characteristic, Integer> values = new EnumMap<>(Characteristic.class);
         for (Characteristic characteristic : Characteristic.values()) {
             values.put(characteristic, 10);
         }
         return values;
-    }
-
-    @Priority(Priorities.AUTHENTICATION)
-    private static final class TestAuthenticationFilter implements ContainerRequestFilter {
-
-        private static final Map<String, String> IDENTITIES = Map.of(
-                "Bearer alice", ALICE.toString(),
-                "Bearer bob", BOB.toString());
-
-        @Override
-        public void filter(ContainerRequestContext requestContext) {
-            String authorization = requestContext.getHeaderString("Authorization");
-            String playerId = authorization == null ? null : IDENTITIES.get(authorization);
-            if (playerId == null) {
-                return;
-            }
-            requestContext.setSecurityContext(new SecurityContext() {
-                @Override
-                public Principal getUserPrincipal() {
-                    return () -> playerId;
-                }
-
-                @Override
-                public boolean isUserInRole(String role) {
-                    return false;
-                }
-
-                @Override
-                public boolean isSecure() {
-                    return false;
-                }
-
-                @Override
-                public String getAuthenticationScheme() {
-                    return "TEST";
-                }
-            });
-        }
     }
 }

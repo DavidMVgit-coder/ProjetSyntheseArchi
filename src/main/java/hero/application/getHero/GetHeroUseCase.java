@@ -1,7 +1,9 @@
 package hero.application.getHero;
 
+import hero.application.HeroNotFoundException;
 import hero.application.HeroOutput;
 import hero.application.HeroOutputMapper;
+import hero.application.InvalidHeroIdException;
 import hero.application.OwnedHeroes;
 import hero.application.port.EquipmentCatalog;
 import hero.application.port.HeroRepository;
@@ -35,7 +37,6 @@ public class GetHeroUseCase {
 
         return outputMapper.toOutput(hero);
     }
-
 
     private static UUID parseHeroId(String id) {
         try {

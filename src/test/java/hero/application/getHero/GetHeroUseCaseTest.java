@@ -1,14 +1,16 @@
 package hero.application.getHero;
 
-import hero.infrastructure.InMemoryEquipmentCatalog;
 import hero.application.HeroAccessDeniedException;
+import hero.application.HeroNotFoundException;
 import hero.application.HeroOutput;
+import hero.application.InvalidHeroIdException;
 import hero.domain.Characteristic;
 import hero.domain.Hero;
 import hero.domain.HeroClass;
 import hero.domain.HeroFactory;
 import hero.domain.HeroName;
 import hero.domain.Species;
+import hero.infrastructure.InMemoryEquipmentCatalog;
 import hero.infrastructure.InMemoryHeroRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

@@ -1,8 +1,9 @@
 package hero.application.equipHero;
 
+import hero.application.EquipmentNotFoundException;
 import hero.application.HeroAccessDeniedException;
+import hero.application.HeroNotFoundException;
 import hero.application.HeroOutput;
-import hero.application.getHero.HeroNotFoundException;
 import hero.domain.Characteristic;
 import hero.domain.Hero;
 import hero.domain.HeroClass;

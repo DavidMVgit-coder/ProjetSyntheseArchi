@@ -1,7 +1,8 @@
 package hero.application.useItem;
 
+import hero.application.EquipmentNotFoundException;
+import hero.application.HeroOutOfCombatException;
 import hero.application.OwnedHeroes;
-import hero.application.equipHero.EquipmentNotFoundException;
 import hero.application.port.CombatStatus;
 import hero.application.port.EquipmentCatalog;
 import hero.application.port.HeroRepository;

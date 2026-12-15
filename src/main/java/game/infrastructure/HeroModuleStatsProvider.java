@@ -4,7 +4,7 @@ import game.application.port.HeroStats;
 import game.application.port.HeroStatsProvider;
 import hero.application.HeroOutput;
 import hero.application.getHero.GetHeroUseCase;
-import hero.application.getHero.HeroNotFoundException;
+import hero.application.HeroNotFoundException;
 
 import java.util.Objects;
 import java.util.Optional;

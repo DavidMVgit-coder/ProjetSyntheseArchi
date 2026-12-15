@@ -1,5 +1,6 @@
 package hero.application.equipHero;
 
+import hero.application.EquipmentNotFoundException;
 import hero.application.HeroOutput;
 import hero.application.HeroOutputMapper;
 import hero.application.OwnedHeroes;
@@ -42,7 +43,6 @@ public class EquipHeroUseCase {
 
         return outputMapper.toOutput(hero);
     }
-
 
     private Equipment findEquipment(String equipmentId) {
         return equipmentCatalog.findById(equipmentId)

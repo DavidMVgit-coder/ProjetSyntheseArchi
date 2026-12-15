@@ -1,8 +1,9 @@
 package hero.application.useItem;
 
+import hero.application.EquipmentNotFoundException;
 import hero.application.HeroAccessDeniedException;
-import hero.application.equipHero.EquipmentNotFoundException;
-import hero.application.getHero.HeroNotFoundException;
+import hero.application.HeroNotFoundException;
+import hero.application.HeroOutOfCombatException;
 import hero.application.port.OngoingGameHealing;
 import hero.domain.Characteristic;
 import hero.domain.Hero;

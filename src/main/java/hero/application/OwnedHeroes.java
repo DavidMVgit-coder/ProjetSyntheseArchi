@@ -1,6 +1,5 @@
 package hero.application;
 
-import hero.application.getHero.HeroNotFoundException;
 import hero.application.port.HeroRepository;
 import hero.domain.Hero;
 

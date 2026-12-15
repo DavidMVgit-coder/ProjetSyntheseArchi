@@ -90,10 +90,6 @@ public class Hero {
         inventory.add(equipmentId);
     }
 
-    public synchronized int useItem(Equipment item, Dice dice) {
-        return heal(drinkPotion(item, dice));
-    }
-
     public synchronized int drinkPotion(Equipment item, Dice dice) {
         Objects.requireNonNull(item, "L'équipement est obligatoire.");
         Objects.requireNonNull(dice, "Les dés sont obligatoires.");

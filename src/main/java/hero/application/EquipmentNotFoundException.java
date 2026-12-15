@@ -1,4 +1,4 @@
-package hero.application.equipHero;
+package hero.application;
 
 public class EquipmentNotFoundException extends RuntimeException {
 

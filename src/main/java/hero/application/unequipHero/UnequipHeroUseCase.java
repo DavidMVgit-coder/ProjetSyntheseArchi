@@ -6,7 +6,7 @@ import hero.application.OwnedHeroes;
 import hero.application.port.CombatStatus;
 import hero.application.port.EquipmentCatalog;
 import hero.application.port.HeroRepository;
-import hero.application.useItem.HeroOutOfCombatException;
+import hero.application.HeroOutOfCombatException;
 import hero.domain.Hero;
 
 import java.util.Objects;

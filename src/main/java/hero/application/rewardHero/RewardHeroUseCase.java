@@ -1,8 +1,8 @@
 package hero.application.rewardHero;
 
 import hero.application.EquipmentOutput;
-import hero.application.equipHero.EquipmentNotFoundException;
-import hero.application.getHero.HeroNotFoundException;
+import hero.application.EquipmentNotFoundException;
+import hero.application.HeroNotFoundException;
 import hero.application.port.EquipmentCatalog;
 import hero.application.port.HeroRepository;
 import hero.domain.Equipment;

@@ -1,7 +1,7 @@
 package hero.application.getEquipment;
 
 import hero.application.EquipmentOutput;
-import hero.application.equipHero.EquipmentNotFoundException;
+import hero.application.EquipmentNotFoundException;
 import hero.application.port.EquipmentCatalog;
 
 import java.util.Objects;

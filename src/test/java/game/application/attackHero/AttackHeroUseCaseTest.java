@@ -235,7 +235,7 @@ class AttackHeroUseCaseTest {
         attackWith(useCase(new DieRoll(20, 8), new DieRoll(4, 1)));
 
         attacker.takeDamage(6);
-        int healed = attacker.useItem(equipment.findById("healing-potion").orElseThrow(), sides -> 2);
+        int healed = attacker.heal(attacker.drinkPotion(equipment.findById("healing-potion").orElseThrow(), sides -> 2));
 
         assertEquals(6, healed);
         assertEquals(List.of("dagger"), attacker.getInventory());

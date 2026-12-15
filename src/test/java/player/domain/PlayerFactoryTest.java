@@ -2,7 +2,6 @@ package player.domain;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 class PlayerFactoryTest {
@@ -12,17 +11,12 @@ class PlayerFactoryTest {
     }
 
     @Test
-    void generatesTheSameIdForTheSameEmail() {
-        assertEquals(player("Aria", "aria@mail.com").getId(), player("Aria", "aria@mail.com").getId());
+    void theIdIsNotDerivedFromTheEmail() {
+        assertNotEquals(player("Aria", "aria@mail.com").getId(), player("Aria", "aria@mail.com").getId());
     }
 
     @Test
-    void ignoresEmailCaseWhenGeneratingTheId() {
-        assertEquals(player("Aria", "Aria@Mail.com").getId(), player("Aria", "aria@mail.com").getId());
-    }
-
-    @Test
-    void generatesDifferentIdsForDifferentEmails() {
+    void generatesDifferentIdsForDifferentPlayers() {
         assertNotEquals(player("Aria", "aria@mail.com").getId(), player("Bram", "bram@mail.com").getId());
     }
 }

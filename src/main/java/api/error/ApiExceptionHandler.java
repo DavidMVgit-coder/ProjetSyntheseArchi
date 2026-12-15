@@ -28,6 +28,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
+import lobby.api.InvalidLobbyRequestException;
 import lobby.application.ForbiddenActionException;
 import lobby.application.LobbyNotFoundException;
 import lobby.application.selectHero.HeroInGameException;
@@ -108,6 +109,7 @@ public class ApiExceptionHandler implements ExceptionMapper<Exception> {
         on(DomainException.class, 400, "INVALID_REQUEST");
         on(InvalidHeroInputException.class, 400, "INVALID_REQUEST");
         on(InvalidAttackRequestException.class, 400, "INVALID_REQUEST");
+        on(InvalidLobbyRequestException.class, 400, "INVALID_REQUEST");
         on(InvalidHeroIdException.class, 400, "INVALID_REQUEST");
         on(InvalidLoginInputException.class, 400, "INVALID_REQUEST");
         on(InvalidPlayerDataException.class, 400, "INVALID_REQUEST");

@@ -132,6 +132,7 @@ class SelectHeroApiHttpTest {
         HttpResponse<String> response = selectHero(lobbyId, ALICE, "{}", "alice");
 
         assertError(response, 400, "INVALID_REQUEST");
+        assertEquals("Le champ heroId est obligatoire.", JSON.readTree(response.body()).path("description").asText());
     }
 
     @Test

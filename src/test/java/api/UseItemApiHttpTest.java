@@ -102,7 +102,10 @@ class UseItemApiHttpTest {
 
     @Test
     void aMissingEquipmentIdGets400() throws Exception {
-        assertError(useItem("{}", "alice"), 400, "INVALID_REQUEST");
+        HttpResponse<String> response = useItem("{}", "alice");
+
+        assertError(response, 400, "INVALID_REQUEST");
+        assertEquals("Le champ equipmentId est obligatoire.", JSON.readTree(response.body()).path("description").asText());
     }
 
     @Test

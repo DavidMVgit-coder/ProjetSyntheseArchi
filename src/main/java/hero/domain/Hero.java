@@ -46,8 +46,10 @@ public class Hero {
         healthPoints = healthPoints.takeDamage(damage);
     }
 
-    public synchronized void heal(int amount) {
+    public synchronized int heal(int amount) {
+        int before = healthPoints.getCurrent();
         healthPoints = healthPoints.heal(amount);
+        return healthPoints.getCurrent() - before;
     }
 
     public synchronized boolean isUnconscious() {
@@ -89,6 +91,10 @@ public class Hero {
     }
 
     public synchronized int useItem(Equipment item, Dice dice) {
+        return heal(drinkPotion(item, dice));
+    }
+
+    public synchronized int drinkPotion(Equipment item, Dice dice) {
         Objects.requireNonNull(item, "L'équipement est obligatoire.");
         Objects.requireNonNull(dice, "Les dés sont obligatoires.");
 
@@ -99,12 +105,11 @@ public class Hero {
             throw new ItemNotUsableException(item.id());
         }
 
-        int before = healthPoints.getCurrent();
-        healthPoints = healthPoints.heal(HealingPotion.rollHealing(dice));
+        int healing = HealingPotion.rollHealing(dice);
         inventory.remove(item.id());
-
-        return healthPoints.getCurrent() - before;
+        return healing;
     }
+
 
     public synchronized void equipWeapon(Equipment equipment) {
         checkCanEquip(equipment, EquipmentType.WEAPON);

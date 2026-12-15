@@ -42,6 +42,23 @@ public final class Game {
         applyDamage(target, target.withDamage(damage));
     }
 
+    public synchronized int heal(UUID heroId, int healing) {
+        if (healing < 0) {
+            throw new IllegalArgumentException("Le soin ne peut pas être négatif.");
+        }
+        if (status == GameStatus.FINISHED) {
+            throw new InvalidGameException("La partie est terminée : les héros ont déjà récupéré leurs PV.");
+        }
+        Participant hero = findParticipant(heroId)
+                .orElseThrow(() -> new InvalidGameException("Ce héros ne participe pas à la partie."));
+        if (hero.isEliminated()) {
+            throw new InvalidGameException("Un héros éliminé ne peut pas être soigné avant la fin de la partie.");
+        }
+        Participant healed = hero.withHealing(healing);
+        updateParticipant(healed);
+        return healed.getCurrentHitPoints() - hero.getCurrentHitPoints();
+    }
+
     private void applyDamage(Participant target, Participant injured) {
         if (target == injured) {
             return;

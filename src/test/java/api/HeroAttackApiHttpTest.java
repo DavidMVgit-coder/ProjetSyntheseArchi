@@ -106,6 +106,28 @@ class HeroAttackApiHttpTest {
     }
 
     @Test
+    void aPotionDrunkDuringTheGameHealsTheHitPointsOfTheGame() throws Exception {
+        target.addToInventory("healing-potion");
+        rolls.addAll(List.of(new DieRoll(20, 8), new DieRoll(4, 4), new DieRoll(4, 1), new DieRoll(4, 2)));
+        assertResult(attack(attacker, target, attackerPlayer), expectedAttack(8, 12, "HIT", 6, 6));
+
+        HttpResponse<String> response = client.send(
+                HttpRequest.newBuilder(baseUri.resolve("heroes/" + target.getHeroId() + "/item-uses"))
+                        .timeout(Duration.ofSeconds(5))
+                        .header("Authorization", "Bearer " + targetPlayer)
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString("{\"equipmentId\":\"healing-potion\"}"))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+
+        assertEquals(200, response.statusCode(), response.body());
+        assertEquals(JSON.readTree("{\"equipmentId\":\"healing-potion\",\"healed\":5,"
+                + "\"hitPoints\":{\"current\":11,\"max\":12}}"), JSON.readTree(response.body()));
+        assertEquals(11, hitPointsInGame(target));
+        assertTrue(target.getInventory().isEmpty());
+    }
+
+    @Test
     void theFinalAttackReportsZeroBeforeTheFinishedGameRestoresEveryHero() throws Exception {
         rolls.addAll(List.of(new DieRoll(20, 8), new DieRoll(4, 4),
                 new DieRoll(20, 20), new DieRoll(4, 4), new DieRoll(4, 4)));

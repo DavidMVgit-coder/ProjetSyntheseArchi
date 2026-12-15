@@ -5,6 +5,7 @@ import hero.application.equipHero.EquipmentNotFoundException;
 import hero.application.port.CombatStatus;
 import hero.application.port.EquipmentCatalog;
 import hero.application.port.HeroRepository;
+import hero.application.port.OngoingGameHealing;
 import hero.domain.Dice;
 import hero.domain.Equipment;
 import hero.domain.Hero;
@@ -17,13 +18,15 @@ public class UseItemUseCase {
     private final HeroRepository heroRepository;
     private final EquipmentCatalog equipmentCatalog;
     private final CombatStatus combatStatus;
+    private final OngoingGameHealing ongoingGameHealing;
     private final Dice dice;
 
     public UseItemUseCase(HeroRepository heroRepository, EquipmentCatalog equipmentCatalog,
-                          CombatStatus combatStatus, Dice dice) {
+                          CombatStatus combatStatus, OngoingGameHealing ongoingGameHealing, Dice dice) {
         this.heroRepository = Objects.requireNonNull(heroRepository);
         this.equipmentCatalog = Objects.requireNonNull(equipmentCatalog);
         this.combatStatus = Objects.requireNonNull(combatStatus);
+        this.ongoingGameHealing = Objects.requireNonNull(ongoingGameHealing);
         this.dice = Objects.requireNonNull(dice);
     }
 
@@ -37,10 +40,13 @@ public class UseItemUseCase {
             throw new HeroOutOfCombatException();
         }
 
-        int healed = hero.useItem(item, dice);
+        int healing = hero.drinkPotion(item, dice);
+        UseItemOutput output = ongoingGameHealing.heal(heroId, healing)
+                .map(inGame -> new UseItemOutput(item.id(), inGame.healed(),
+                        inGame.currentHitPoints(), inGame.maxHitPoints()))
+                .orElseGet(() -> new UseItemOutput(item.id(), hero.heal(healing),
+                        hero.getHealthPoints().getCurrent(), hero.getHealthPoints().getMaximum()));
         heroRepository.save(hero);
-
-        return new UseItemOutput(item.id(), healed,
-                hero.getHealthPoints().getCurrent(), hero.getHealthPoints().getMaximum());
+        return output;
     }
 }

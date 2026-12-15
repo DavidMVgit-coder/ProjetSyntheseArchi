@@ -41,6 +41,11 @@ public final class Participant {
         return new Participant(playerId, heroId, heroName, Math.max(0, currentHitPoints - damage), maxHitPoints);
     }
 
+    Participant withHealing(int healing) {
+        return new Participant(playerId, heroId, heroName, Math.min(maxHitPoints, currentHitPoints + healing),
+                maxHitPoints);
+    }
+
     Participant withAdditionalHitPoints(int gain) {
         return new Participant(playerId, heroId, heroName, currentHitPoints + gain, maxHitPoints + gain);
     }

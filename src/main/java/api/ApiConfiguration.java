@@ -9,6 +9,7 @@ import game.application.checkElimination.CheckHeroEliminationUseCase;
 import game.application.checkHeroInGame.CheckHeroInGameUseCase;
 import game.application.createGame.CreateGameUseCase;
 import game.application.getGame.GetGameUseCase;
+import game.application.healHero.HealHeroInGameUseCase;
 import game.application.port.GameRepository;
 import game.infrastructure.HeroModuleCombatStatsProvider;
 import game.infrastructure.HeroModuleRewardWriter;
@@ -32,6 +33,7 @@ import hero.application.unequipHero.UnequipHeroUseCase;
 import hero.application.useItem.UseItemUseCase;
 import hero.domain.Dice;
 import hero.infrastructure.GameModuleCombatStatus;
+import hero.infrastructure.GameModuleHealing;
 import hero.infrastructure.InMemoryEquipmentCatalog;
 import hero.infrastructure.InMemoryHeroRepository;
 import hero.infrastructure.RandomDice;
@@ -136,7 +138,9 @@ public class ApiConfiguration extends ResourceConfig {
                 bind(new EquipHeroUseCase(repository, equipmentCatalog)).to(EquipHeroUseCase.class);
                 bind(new UnequipHeroUseCase(repository, combatStatus, equipmentCatalog)).to(UnequipHeroUseCase.class);
                 bind(new AddItemToInventoryUseCase(repository, equipmentCatalog)).to(AddItemToInventoryUseCase.class);
-                bind(new UseItemUseCase(repository, equipmentCatalog, combatStatus, dice)).to(UseItemUseCase.class);
+                bind(new UseItemUseCase(repository, equipmentCatalog, combatStatus,
+                        new GameModuleHealing(new HealHeroInGameUseCase(gameRepository)), dice))
+                        .to(UseItemUseCase.class);
                 bind(new ListEquipmentUseCase(equipmentCatalog)).to(ListEquipmentUseCase.class);
                 bind(new GetEquipmentUseCase(equipmentCatalog)).to(GetEquipmentUseCase.class);
 

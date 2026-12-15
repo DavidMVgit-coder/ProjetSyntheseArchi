@@ -1,6 +1,9 @@
 # ==========================
 # Fichiers Java et Build
 # ==========================
+# Maven
+/target/
+
 # Compiled class file
 *.class
 
@@ -35,6 +38,7 @@ out/
 !**/src/test/**/out/
 .kotlin
 .idea
+*.iml
 
 ### Eclipse ###
 .apt_generated

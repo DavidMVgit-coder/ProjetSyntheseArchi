@@ -1,0 +1,203 @@
+package hero.domain;
+
+import hero.domain.exception.EquipmentNotAllowedException;
+import hero.domain.exception.HeroInventoryFullException;
+import hero.domain.exception.ItemNotInInventoryException;
+import hero.domain.exception.ItemNotUsableException;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+
+public class Hero {
+
+    private static final int MIN_HP_GAIN_PER_LEVEL = 1;
+    private static final int LEVEL_UP_BASE_HP_DIVISOR = 2;
+    private static final int INVENTORY_CAPACITY = 10;
+
+    private final UUID heroId;
+    private final UUID ownerId;
+    private final HeroName name;
+    private final Species species;
+    private final HeroClass heroClass;
+    private final CharacteristicSet characteristics;
+    private HealthPoints healthPoints;
+    private Progression progression;
+    private final List<String> inventory = new ArrayList<>();
+    private String weaponId;
+    private Equipment armor;
+
+    public Hero(UUID ownerId, HeroName name, Species species, HeroClass heroClass, CharacteristicSet characteristics,
+                HealthPoints healthPoints, Progression progression)
+    {
+        this.heroId = UUID.randomUUID();
+        this.ownerId = ownerId;
+        this.name = Objects.requireNonNull(name);
+        this.species = Objects.requireNonNull(species);
+        this.heroClass = Objects.requireNonNull(heroClass);
+        this.characteristics = Objects.requireNonNull(characteristics);
+        this.healthPoints = Objects.requireNonNull(healthPoints);
+        this.progression = Objects.requireNonNull(progression);
+    }
+
+    public synchronized void takeDamage(int damage) {
+        healthPoints = healthPoints.takeDamage(damage);
+    }
+
+    public synchronized int heal(int amount) {
+        int before = healthPoints.getCurrent();
+        healthPoints = healthPoints.heal(amount);
+        return healthPoints.getCurrent() - before;
+    }
+
+    public synchronized boolean isUnconscious() {
+        return healthPoints.isUnconscious();
+    }
+
+    public synchronized ExperienceGain rewardElimination() {
+        return gainExperience(Progression.EXPERIENCE_PER_ELIMINATION);
+    }
+
+    public synchronized ExperienceGain gainExperience(int experiencePoints) {
+        Progression previous = progression;
+        progression = previous.gainExperience(experiencePoints);
+        int levelsGained = progression.getLevel() - previous.getLevel();
+
+        int hitPointsGained = levelsGained * calculateHpGainPerLevel();
+        healthPoints = healthPoints.increaseMaximum(hitPointsGained);
+
+        return new ExperienceGain(experiencePoints, levelsGained, hitPointsGained, progression.getLevel());
+    }
+
+    private int calculateHpGainPerLevel() {
+        int constitutionModifier = characteristics.getModifier(Characteristic.CONSTITUTION);
+
+        return Math.max(MIN_HP_GAIN_PER_LEVEL,
+                (heroClass.getBaseHp() / LEVEL_UP_BASE_HP_DIVISOR) + constitutionModifier);
+    }
+
+    public boolean isOwnedBy(UUID playerId) {
+        return ownerId != null && ownerId.equals(playerId);
+    }
+
+    public synchronized void addToInventory(String equipmentId) {
+        Objects.requireNonNull(equipmentId, "L'identifiant de l'équipement est obligatoire.");
+        if (inventory.size() >= INVENTORY_CAPACITY) {
+            throw new HeroInventoryFullException();
+        }
+        inventory.add(equipmentId);
+    }
+
+    public synchronized int drinkPotion(Equipment item, Dice dice) {
+        Objects.requireNonNull(item, "L'équipement est obligatoire.");
+        Objects.requireNonNull(dice, "Les dés sont obligatoires.");
+
+        if (!inventory.contains(item.id())) {
+            throw new ItemNotInInventoryException(item.id());
+        }
+        if (item.type() != EquipmentType.POTION) {
+            throw new ItemNotUsableException(item.id());
+        }
+
+        int healing = HealingPotion.rollHealing(dice);
+        inventory.remove(item.id());
+        return healing;
+    }
+
+
+    public synchronized void equipWeapon(Equipment equipment) {
+        checkCanEquip(equipment, EquipmentType.WEAPON);
+        weaponId = equipment.id();
+    }
+
+    public synchronized void equipArmor(Equipment equipment) {
+        checkCanEquip(equipment, EquipmentType.ARMOR);
+        armor = equipment;
+    }
+
+    public synchronized void unequipWeapon() {
+        weaponId = null;
+    }
+
+    public synchronized void unequipArmor() {
+        armor = null;
+    }
+
+    private synchronized void checkCanEquip(Equipment equipment, EquipmentType expectedType) {
+        Objects.requireNonNull(equipment, "L'équipement est obligatoire.");
+
+        if (!inventory.contains(equipment.id())) {
+            throw new ItemNotInInventoryException(equipment.id());
+        }
+
+        if (equipment.type() != expectedType) {
+            throw new EquipmentNotAllowedException(
+                    "L'équipement '" + equipment.id() + "' n'est pas du type " + expectedType + ".");
+        }
+
+        if (!EquipmentRules.canUse(heroClass, equipment.id())) {
+            throw new EquipmentNotAllowedException(
+                    "La classe " + heroClass + " ne peut pas utiliser l'équipement '" + equipment.id() + "'.");
+        }
+    }
+
+    public synchronized int getArmorClass() {
+        if (armor == null) {
+            return 10 + characteristics.getModifier(Characteristic.DEXTERITY);
+        }
+        int abilityModifier = armor.ability() == null ? 0 : characteristics.getModifier(armor.ability());
+        return armor.baseArmorClass() + abilityModifier;
+    }
+
+    public synchronized List<String> getInventory() {
+        return List.copyOf(inventory);
+    }
+
+    public synchronized Optional<String> getWeaponId() {
+        return Optional.ofNullable(weaponId);
+    }
+
+    public synchronized Optional<String> getArmorId() {
+        return Optional.ofNullable(armor).map(Equipment::id);
+    }
+
+    public Optional<UUID> getOwnerId() {
+        return Optional.ofNullable(ownerId);
+    }
+
+    public UUID getHeroId() {
+        return heroId;
+    }
+
+    public HeroName getName() {
+        return name;
+    }
+
+    public Species getSpecies() {
+        return species;
+    }
+
+    public HeroClass getHeroClass() {
+        return heroClass;
+    }
+
+    public CharacteristicSet getCharacteristics() {
+        return characteristics;
+    }
+
+    public synchronized HealthPoints getHealthPoints() {
+        return healthPoints;
+    }
+
+    public synchronized Progression getProgression() {
+        return progression;
+    }
+
+    @Override
+    public synchronized String toString() {
+        return name + " (Niveau " + progression.getLevel() + " " + heroClass + " " + species + ") — "
+                + healthPoints;
+    }
+}

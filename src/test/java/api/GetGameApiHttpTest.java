@@ -1,0 +1,177 @@
+package api;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import hero.infrastructure.InMemoryHeroRepository;
+import lobby.application.port.HeroSummary;
+import lobby.domain.Lobby;
+import lobby.infrastructure.InMemoryActiveGames;
+import lobby.infrastructure.InMemoryHeroCatalog;
+import lobby.infrastructure.InMemoryLobbyRepository;
+import org.glassfish.grizzly.http.server.HttpServer;
+import org.glassfish.jersey.grizzly2.httpserver.GrizzlyHttpServerFactory;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.util.Map;
+import java.util.UUID;
+
+import static api.ApiAssertions.assertError;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class GetGameApiHttpTest {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final UUID ALICE = UUID.fromString("8feadfd3-8280-4d70-8770-fc28c6641c22");
+    private static final UUID BOB = UUID.fromString("a8bf2f4e-7551-4fb4-bddf-0ee2d921d101");
+    private static final UUID CAROL = UUID.fromString("3c1d4e2f-5a6b-4c7d-8e9f-0a1b2c3d4e5f");
+
+    private HttpServer server;
+    private HttpClient client;
+    private String baseUrl;
+    private InMemoryHeroCatalog heroCatalog;
+    private InMemoryLobbyRepository lobbyRepository;
+
+    @BeforeEach
+    void startApi() {
+        heroCatalog = new InMemoryHeroCatalog();
+        lobbyRepository = new InMemoryLobbyRepository();
+        ApiConfiguration configuration =
+                new ApiConfiguration(new InMemoryHeroRepository(), heroCatalog, new InMemoryActiveGames(),
+                        lobbyRepository);
+        configuration.register(new TestAuthenticationFilter(
+                Map.of("alice", ALICE.toString(), "bob", BOB.toString(), "carol", CAROL.toString())::get));
+        server = GrizzlyHttpServerFactory.createHttpServer(URI.create("http://127.0.0.1:0/"), configuration);
+        int port = server.getListeners().iterator().next().getPort();
+        baseUrl = "http://127.0.0.1:" + port;
+        client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();
+    }
+
+    @AfterEach
+    void stopApi() {
+        client.close();
+        server.shutdownNow();
+    }
+
+    @Test
+    void aPlayerOfTheGameSeesItsState() throws Exception {
+        String gameId = startedGame();
+
+        HttpResponse<String> response = getGame(gameId, "bob");
+
+        assertEquals(200, response.statusCode(), response.body());
+        JsonNode game = JSON.readTree(response.body());
+        assertEquals(gameId, game.path("id").asText());
+        assertEquals("FREE_FOR_ALL", game.path("mode").asText());
+        assertEquals("IN_PROGRESS", game.path("state").asText());
+        assertTrue(game.path("winnerHeroId").isNull());
+        assertEquals(2, game.path("heroes").size());
+
+        JsonNode thorin = game.path("heroes").get(0);
+        assertEquals("Thorin", thorin.path("name").asText());
+        assertEquals(ALICE.toString(), thorin.path("playerId").asText());
+        assertEquals(1, thorin.path("level").asInt());
+        assertEquals(thorin.path("hitPoints").path("max").asInt(), thorin.path("hitPoints").path("current").asInt());
+    }
+
+    @Test
+    void theOpponentsPrivateSheetIsNotShown() throws Exception {
+        String gameId = startedGame();
+
+        JsonNode hero = JSON.readTree(getGame(gameId, "alice").body()).path("heroes").get(1);
+
+        assertFalse(hero.has("abilities"));
+        assertFalse(hero.has("weapon"));
+        assertFalse(hero.has("inventory"));
+    }
+
+    @Test
+    void aPlayerWithoutAHeroInTheGameGets403() throws Exception {
+        assertError(getGame(startedGame(), "carol"), 403, "FORBIDDEN");
+    }
+
+    @Test
+    void anUnknownGameGets404() throws Exception {
+        assertError(getGame("g-99", "alice"), 404, "GAME_NOT_FOUND");
+    }
+
+    @Test
+    void anUnauthenticatedRequestGets401() throws Exception {
+        assertError(getGame(startedGame(), null), 401, "NOT_AUTHENTICATED");
+    }
+
+    private String startedGame() throws Exception {
+        HttpResponse<String> response = startGame(readyLobby(), "alice");
+        assertEquals(201, response.statusCode(), response.body());
+        return JSON.readTree(response.body()).path("id").asText();
+    }
+
+    private HttpResponse<String> getGame(String gameId, String token) throws Exception {
+        return send(HttpRequest.newBuilder(URI.create(baseUrl + "/games/" + gameId)).GET(), token);
+    }
+
+    private String readyLobby() throws Exception {
+        JsonNode thorin = createHero("Thorin", "DWARF", "WARRIOR", ALICE);
+        JsonNode eldrin = createHero("Eldrin", "ELF", "RANGER", BOB);
+        String lobbyId = createLobby("alice");
+        join(lobbyId, BOB);
+        assertEquals(200, selectHero(lobbyId, ALICE, thorin, "alice").statusCode());
+        assertEquals(200, selectHero(lobbyId, BOB, eldrin, "bob").statusCode());
+        return lobbyId;
+    }
+
+    private JsonNode createHero(String name, String species, String heroClass, UUID owner) throws Exception {
+        String body = "{\"name\":\"" + name + "\",\"species\":\"" + species + "\",\"heroClass\":\"" + heroClass
+                + "\",\"abilities\":{\"strength\":12,\"dexterity\":12,\"constitution\":14,\"intelligence\":12,"
+                + "\"wisdom\":12,\"charisma\":10}}";
+        String token = ALICE.equals(owner) ? "alice" : "bob";
+        HttpResponse<String> response = send(HttpRequest.newBuilder(URI.create(baseUrl + "/heroes"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body)), token);
+        assertEquals(201, response.statusCode(), response.body());
+        JsonNode hero = JSON.readTree(response.body());
+        heroCatalog.add(new HeroSummary(UUID.fromString(hero.path("id").asText()), name, owner));
+        return hero;
+    }
+
+    private String createLobby(String token) throws Exception {
+        HttpResponse<String> response = send(HttpRequest.newBuilder(URI.create(baseUrl + "/lobbies"))
+                .POST(HttpRequest.BodyPublishers.noBody()), token);
+        assertEquals(201, response.statusCode(), response.body());
+        return JSON.readTree(response.body()).path("id").asText();
+    }
+
+    private void join(String lobbyId, UUID playerId) {
+        Lobby lobby = lobbyRepository.findById(UUID.fromString(lobbyId)).orElseThrow();
+        lobby.join(playerId);
+        lobbyRepository.save(lobby);
+    }
+
+    private HttpResponse<String> selectHero(String lobbyId, UUID playerId, JsonNode hero, String token)
+            throws Exception {
+        String body = "{\"heroId\":\"" + hero.path("id").asText() + "\"}";
+        return send(HttpRequest.newBuilder(
+                        URI.create(baseUrl + "/lobbies/" + lobbyId + "/players/" + playerId + "/hero"))
+                .header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString(body)), token);
+    }
+
+    private HttpResponse<String> startGame(String lobbyId, String token) throws Exception {
+        return send(HttpRequest.newBuilder(URI.create(baseUrl + "/lobbies/" + lobbyId + "/game"))
+                .POST(HttpRequest.BodyPublishers.noBody()), token);
+    }
+
+    private HttpResponse<String> send(HttpRequest.Builder request, String token) throws Exception {
+        if (token != null) {
+            request.header("Authorization", "Bearer " + token);
+        }
+        return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+}

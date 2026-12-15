@@ -3,6 +3,7 @@ package hero.application.getHero;
 import hero.application.HeroAccessDeniedException;
 import hero.application.HeroOutput;
 import hero.application.HeroOutputMapper;
+import hero.application.port.EquipmentCatalog;
 import hero.application.port.HeroRepository;
 import hero.domain.Hero;
 
@@ -12,10 +13,11 @@ import java.util.UUID;
 public class GetHeroUseCase {
 
     private final HeroRepository repository;
-    private final HeroOutputMapper outputMapper = new HeroOutputMapper();
+    private final HeroOutputMapper outputMapper;
 
-    public GetHeroUseCase(HeroRepository repository) {
+    public GetHeroUseCase(HeroRepository repository, EquipmentCatalog equipmentCatalog) {
         this.repository = Objects.requireNonNull(repository);
+        this.outputMapper = new HeroOutputMapper(equipmentCatalog);
     }
 
     public HeroOutput execute(String id) {

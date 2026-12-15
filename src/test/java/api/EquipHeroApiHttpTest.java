@@ -78,7 +78,7 @@ class EquipHeroApiHttpTest {
 
         assertEquals(200, response.statusCode(), response.body());
         JsonNode hero = JSON.readTree(response.body());
-        assertEquals("dagger", hero.path("weaponId").asText());
+        assertEquals("dagger", hero.path("weapon").path("id").asText());
         assertEquals(3, hero.path("inventory").size());
     }
 
@@ -87,7 +87,7 @@ class EquipHeroApiHttpTest {
         HttpResponse<String> response = equip("armor", "{\"equipmentId\": \"leather-armor\"}", "alice");
 
         assertEquals(200, response.statusCode(), response.body());
-        assertEquals("leather-armor", JSON.readTree(response.body()).path("armorId").asText());
+        assertEquals("leather-armor", JSON.readTree(response.body()).path("armor").path("id").asText());
     }
 
     @Test
@@ -138,7 +138,7 @@ class EquipHeroApiHttpTest {
     @CsvSource({"weapon, dagger", "armor, leather-armor"})
     void unequippingOnlyClearsTheSelectedSlotAndTheItemCanBeEquippedAgain(String slot, String item) throws Exception {
         ObjectNode equipped = equipBothSlots();
-        ObjectNode expected = equipped.deepCopy().putNull(slot + "Id");
+        ObjectNode expected = equipped.deepCopy().putNull(slot);
 
         assertEquals(expected, heroResponse(unequip(thorin.getHeroId(), slot, "alice")));
         assertEquals(expected, heroResponse(unequip(thorin.getHeroId(), slot, "alice")));

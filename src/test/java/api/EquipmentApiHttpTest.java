@@ -6,6 +6,11 @@ import hero.api.EquipmentResource;
 import hero.application.getEquipment.GetEquipmentUseCase;
 import hero.application.listEquipment.ListEquipmentUseCase;
 import hero.application.port.EquipmentCatalog;
+import jakarta.annotation.Priority;
+import jakarta.ws.rs.Priorities;
+import jakarta.ws.rs.container.ContainerRequestContext;
+import jakarta.ws.rs.container.ContainerRequestFilter;
+import jakarta.ws.rs.core.SecurityContext;
 import org.glassfish.grizzly.http.server.HttpServer;
 import org.glassfish.hk2.utilities.binding.AbstractBinder;
 import org.glassfish.jersey.grizzly2.httpserver.GrizzlyHttpServerFactory;
@@ -17,8 +22,10 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.security.Principal;
 import java.time.Duration;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.StreamSupport;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -105,17 +112,67 @@ class EquipmentApiHttpTest {
                 "Équipement absent du catalogue : " + expectedJson);
     }
 
+    @Test
+    void theCatalogRequiresAnAuthenticatedPlayer() throws Exception {
+        HttpResponse<String> response = getEquipment(new ApiConfiguration(), EQUIPMENT_PATH, null);
+
+        assertEquals(401, response.statusCode(), response.body());
+        assertEquals("NOT_AUTHENTICATED", JSON.readTree(response.body()).path("error").asText());
+    }
+
     private HttpResponse<String> getEquipment(ResourceConfig configuration, String path) throws Exception {
+        return getEquipment(configuration, path, UUID.randomUUID().toString());
+    }
+
+    private HttpResponse<String> getEquipment(ResourceConfig configuration, String path, String playerId)
+            throws Exception {
+        configuration.register(new TestAuthenticationFilter());
         HttpServer server = GrizzlyHttpServerFactory.createHttpServer(URI.create("http://127.0.0.1:0/"), configuration);
         try (HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()) {
             int port = server.getListeners().iterator().next().getPort();
-            HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+            HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
                     .timeout(Duration.ofSeconds(5))
-                    .GET()
-                    .build();
-            return client.send(request, HttpResponse.BodyHandlers.ofString());
+                    .GET();
+            if (playerId != null) {
+                request.header("Authorization", "Bearer " + playerId);
+            }
+            return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
         } finally {
             server.shutdownNow();
+        }
+    }
+
+    @Priority(Priorities.AUTHENTICATION)
+    private static final class TestAuthenticationFilter implements ContainerRequestFilter {
+
+        @Override
+        public void filter(ContainerRequestContext requestContext) {
+            String authorization = requestContext.getHeaderString("Authorization");
+            if (authorization == null) {
+                return;
+            }
+            String playerId = authorization.substring("Bearer ".length());
+            requestContext.setSecurityContext(new SecurityContext() {
+                @Override
+                public Principal getUserPrincipal() {
+                    return () -> playerId;
+                }
+
+                @Override
+                public boolean isUserInRole(String role) {
+                    return false;
+                }
+
+                @Override
+                public boolean isSecure() {
+                    return false;
+                }
+
+                @Override
+                public String getAuthenticationScheme() {
+                    return "TEST";
+                }
+            });
         }
     }
 }

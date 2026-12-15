@@ -113,17 +113,17 @@ public class ApiConfiguration extends ResourceConfig {
     ApiConfiguration(HeroRepository repository, HeroCatalog heroCatalog, ActiveGames activeGames,
             LobbyRepository lobbyRepository, GameRepository gameRepository, CombatStatus combatStatus, Dice dice) {
         property(ServerProperties.WADL_FEATURE_DISABLE, true);
-        GetHeroUseCase getHeroUseCase = new GetHeroUseCase(repository);
+        InMemoryEquipmentCatalog equipmentCatalog = new InMemoryEquipmentCatalog();
+        GetHeroUseCase getHeroUseCase = new GetHeroUseCase(repository, equipmentCatalog);
         HeroModuleStatsProvider heroStatsProvider = new HeroModuleStatsProvider(getHeroUseCase);
         CreateGameUseCase createGameUseCase = new CreateGameUseCase(gameRepository, heroStatsProvider);
-        InMemoryEquipmentCatalog equipmentCatalog = new InMemoryEquipmentCatalog();
         AttackHeroUseCase attackHeroUseCase = new AttackHeroUseCase(gameRepository,
                 new HeroModuleCombatStatsProvider(new GetHeroCombatStatsUseCase(repository)),
                 new HeroModuleRewardWriter(new RewardHeroUseCase(repository, equipmentCatalog)), dice::roll);
         PlayerRepository playerRepository = new InMemoryPlayerRepository();
         PasswordHasher passwordHasher = new Argon2PasswordHasher();
         TokenService tokenService = new InMemoryTokenService();
-        ListHeroesUseCase listHeroesUseCase = new ListHeroesUseCase(repository);
+        ListHeroesUseCase listHeroesUseCase = new ListHeroesUseCase(repository, equipmentCatalog);
         LobbyOutputMapper lobbyOutputMapper = new LobbyOutputMapper(
                 playerId -> playerRepository.findById(playerId).map(player -> player.getPseudonym().getValue()),
                 heroCatalog);
@@ -133,7 +133,7 @@ public class ApiConfiguration extends ResourceConfig {
             protected void configure() {
                 bind(new CreateHeroUseCase(repository, equipmentCatalog)).to(CreateHeroUseCase.class);
                 bind(new EquipHeroUseCase(repository, equipmentCatalog)).to(EquipHeroUseCase.class);
-                bind(new UnequipHeroUseCase(repository, combatStatus)).to(UnequipHeroUseCase.class);
+                bind(new UnequipHeroUseCase(repository, combatStatus, equipmentCatalog)).to(UnequipHeroUseCase.class);
                 bind(new ListEquipmentUseCase(equipmentCatalog)).to(ListEquipmentUseCase.class);
                 bind(new GetEquipmentUseCase(equipmentCatalog)).to(GetEquipmentUseCase.class);
                 bind(new UseItemUseCase(repository, equipmentCatalog, combatStatus, dice))

@@ -1,5 +1,6 @@
 package hero.application.getHero;
 
+import hero.infrastructure.InMemoryEquipmentCatalog;
 import hero.application.HeroAccessDeniedException;
 import hero.application.HeroOutput;
 import hero.domain.Characteristic;
@@ -32,7 +33,7 @@ class GetHeroUseCaseTest {
     @BeforeEach
     void setUp() {
         repository = new InMemoryHeroRepository();
-        useCase = new GetHeroUseCase(repository);
+        useCase = new GetHeroUseCase(repository, new InMemoryEquipmentCatalog());
     }
 
     @Test
@@ -53,11 +54,14 @@ class GetHeroUseCaseTest {
         assertEquals(0, output.experience());
         assertEquals(thorin.getHealthPoints().getCurrent(), output.currentHitPoints());
         assertEquals(thorin.getHealthPoints().getMaximum(), output.maxHitPoints());
-        assertNull(output.weaponId());
-        assertNull(output.armorId());
-        assertEquals(List.of("dagger", "healing-potion"), output.inventory());
-        assertEquals(6, output.characteristics().size());
-        assertEquals(12, output.characteristics().get("CONSTITUTION")); // 10 + 2 bonus DWARF
+        assertEquals(ALICE.toString(), output.playerId());
+        assertNull(output.weapon());
+        assertNull(output.armor());
+        assertEquals(List.of(new HeroOutput.Item("dagger", "Dague"),
+                new HeroOutput.Item("healing-potion", "Potion de soin")), output.inventory());
+        assertEquals(List.of("strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"),
+                List.copyOf(output.abilities().keySet()));
+        assertEquals(new HeroOutput.Ability(12, 1), output.abilities().get("constitution"));
     }
 
     @Test

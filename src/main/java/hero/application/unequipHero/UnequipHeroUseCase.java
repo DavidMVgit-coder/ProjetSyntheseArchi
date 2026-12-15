@@ -3,6 +3,7 @@ package hero.application.unequipHero;
 import hero.application.HeroAccessDeniedException;
 import hero.application.HeroOutput;
 import hero.application.HeroOutputMapper;
+import hero.application.port.EquipmentCatalog;
 import hero.application.getHero.HeroNotFoundException;
 import hero.application.port.CombatStatus;
 import hero.application.port.HeroRepository;
@@ -17,11 +18,13 @@ public class UnequipHeroUseCase {
 
     private final HeroRepository heroRepository;
     private final CombatStatus combatStatus;
-    private final HeroOutputMapper outputMapper = new HeroOutputMapper();
+    private final HeroOutputMapper outputMapper;
 
-    public UnequipHeroUseCase(HeroRepository heroRepository, CombatStatus combatStatus) {
+    public UnequipHeroUseCase(HeroRepository heroRepository, CombatStatus combatStatus,
+            EquipmentCatalog equipmentCatalog) {
         this.heroRepository = Objects.requireNonNull(heroRepository);
         this.combatStatus = Objects.requireNonNull(combatStatus);
+        this.outputMapper = new HeroOutputMapper(equipmentCatalog);
     }
 
     public HeroOutput unequipWeapon(UUID heroId, UUID authenticatedPlayerId) {

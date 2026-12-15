@@ -13,6 +13,8 @@ import hero.application.getHero.InvalidHeroIdException;
 import hero.domain.exception.DomainException;
 import hero.domain.exception.HeroAlreadyExistsException;
 import hero.domain.exception.HeroInventoryFullException;
+import hero.domain.exception.InvalidCharacteristicException;
+import hero.domain.exception.InvalidHeroNameException;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotAuthorizedException;
 import hero.application.HeroAccessDeniedException;
@@ -167,7 +169,13 @@ public class ApiExceptionHandler implements ExceptionMapper<Exception> {
             return error(Response.Status.BAD_REQUEST, "INVALID_REQUEST", exception.getMessage());
         }
         if (exception instanceof HeroAlreadyExistsException) {
-            return error(Response.Status.CONFLICT, "HERO_ALREADY_EXISTS", exception.getMessage());
+            return error(Response.Status.CONFLICT, "HERO_NAME_TAKEN", exception.getMessage());
+        }
+        if (exception instanceof InvalidHeroNameException) {
+            return error(UNPROCESSABLE_ENTITY, "INVALID_HERO_NAME", exception.getMessage());
+        }
+        if (exception instanceof InvalidCharacteristicException) {
+            return error(UNPROCESSABLE_ENTITY, "INVALID_ABILITY_SCORE", exception.getMessage());
         }
         if (exception instanceof HeroNotFoundException || exception instanceof AttackHeroUseCase.HeroNotFoundException) {
             return error(Response.Status.NOT_FOUND, "HERO_NOT_FOUND", exception.getMessage());

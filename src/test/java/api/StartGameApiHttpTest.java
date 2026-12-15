@@ -200,8 +200,8 @@ class StartGameApiHttpTest {
         assertEquals(hero.path("name").asText(), inGame.path("name").asText());
         assertEquals(player.toString(), inGame.path("playerId").asText());
         assertEquals(hero.path("level").asInt(), inGame.path("level").asInt());
-        assertEquals(hero.path("maxHitPoints").asInt(), inGame.path("hitPoints").path("max").asInt());
-        assertEquals(hero.path("maxHitPoints").asInt(), inGame.path("hitPoints").path("current").asInt());
+        assertEquals(hero.path("hitPoints").path("max").asInt(), inGame.path("hitPoints").path("max").asInt());
+        assertEquals(hero.path("hitPoints").path("max").asInt(), inGame.path("hitPoints").path("current").asInt());
     }
 
     private void assertError(HttpResponse<String> response, int status, String code) throws Exception {

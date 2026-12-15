@@ -61,7 +61,8 @@ class ConsultLobbiesApiHttpTest {
         assertEquals(lobbyId, lobbies.get(0).path("id").asText());
         assertEquals(ALICE.toString(), lobbies.get(0).path("hostId").asText());
         assertEquals(1, lobbies.get(0).path("playerCount").asInt());
-        assertEquals(4, lobbies.get(0).path("capacity").asInt());
+        assertEquals(4, lobbies.get(0).path("maxPlayers").asInt());
+        assertEquals(4, lobbies.get(0).size());
     }
 
     @Test

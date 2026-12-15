@@ -19,11 +19,12 @@ public final class AddItemToInventoryUseCase {
 
     private final HeroRepository heroRepository;
     private final EquipmentCatalog equipmentCatalog;
-    private final HeroOutputMapper outputMapper = new HeroOutputMapper();
+    private final HeroOutputMapper outputMapper;
 
     public AddItemToInventoryUseCase(HeroRepository heroRepository, EquipmentCatalog equipmentCatalog) {
         this.heroRepository = Objects.requireNonNull(heroRepository);
         this.equipmentCatalog = Objects.requireNonNull(equipmentCatalog);
+        this.outputMapper = new HeroOutputMapper(equipmentCatalog);
     }
 
     public HeroOutput execute(String heroId, String equipmentId, UUID authenticatedPlayerId) {

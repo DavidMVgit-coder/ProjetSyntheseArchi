@@ -34,23 +34,7 @@ public final class HeroName {
             return false;
         }
 
-        boolean previousSpace = false;
-
-        for (int i = 0; i < value.length(); i++) {
-            char character = value.charAt(i);
-            if (character == ' ') {
-                if (previousSpace) {
-                    return false;
-                }
-                previousSpace = true;
-            } else if (!Character.isLetter(character)) {
-                return false;
-            } else {
-                previousSpace = false;
-            }
-        }
-
-        return true;
+        return value.chars().allMatch(character -> character == ' ' || Character.isLetter(character));
     }
 
     public String getValue() {

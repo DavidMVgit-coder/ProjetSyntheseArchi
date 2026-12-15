@@ -23,11 +23,12 @@ public class CreateHeroUseCase {
 
     private final HeroRepository repository;
     private final EquipmentCatalog equipmentCatalog;
-    private final HeroOutputMapper outputMapper = new HeroOutputMapper();
+    private final HeroOutputMapper outputMapper;
 
     public CreateHeroUseCase(HeroRepository repository, EquipmentCatalog equipmentCatalog) {
         this.repository = Objects.requireNonNull(repository);
         this.equipmentCatalog = Objects.requireNonNull(equipmentCatalog, "Le catalogue d’équipements est obligatoire.");
+        this.outputMapper = new HeroOutputMapper(equipmentCatalog);
     }
 
     public HeroOutput execute(CreateHeroCommand command, UUID ownerId) {
@@ -38,12 +39,12 @@ public class CreateHeroUseCase {
         if (command == null) {
             throw new InvalidHeroInputException("Le corps de la requête est obligatoire.");
         }
+        if (command.name() == null) {
+            throw new InvalidHeroInputException("Le champ 'name' est obligatoire.");
+        }
         HeroName name = new HeroName(command.name());
         Species species = parseEnum(command.species(), Species.class, "species");
         HeroClass heroClass = parseEnum(command.heroClass(), HeroClass.class, "heroClass");
-        if (heroClass != HeroClass.WARRIOR && heroClass != HeroClass.RANGER) {
-            throw new InvalidHeroInputException("La classe doit être WARRIOR ou RANGER.");
-        }
 
         Map<Characteristic, Integer> baseValues = new EnumMap<>(Characteristic.class);
         baseValues.put(Characteristic.STRENGTH, command.strength());
@@ -54,14 +55,16 @@ public class CreateHeroUseCase {
         baseValues.put(Characteristic.CHARISMA, command.charisma());
 
         Hero hero = HeroFactory.createHeroLevel1(ownerId, name, species, heroClass, baseValues);
-            String weapon = heroClass == HeroClass.WARRIOR ? "longsword" : "bow";
-            String armor = heroClass == HeroClass.WARRIOR ? "chain-mail" : "leather-armor";
-            Equipment startingWeapon = equipmentCatalog.findById(weapon).orElseThrow(() -> new IllegalStateException("Arme initiale introuvable : " + weapon));
-            Equipment startingArmor = equipmentCatalog.findById(armor).orElseThrow(() -> new IllegalStateException("Armure initiale introuvable : " + armor));
-            hero.addToInventory(weapon);
-            hero.addToInventory(armor);
-            hero.equipWeapon(startingWeapon);
-            hero.equipArmor(startingArmor);
+        String weapon = heroClass == HeroClass.WARRIOR ? "longsword" : "bow";
+        String armor = heroClass == HeroClass.WARRIOR ? "chain-mail" : "leather-armor";
+        Equipment startingWeapon = equipmentCatalog.findById(weapon)
+                .orElseThrow(() -> new IllegalStateException("Arme initiale introuvable : " + weapon));
+        Equipment startingArmor = equipmentCatalog.findById(armor)
+                .orElseThrow(() -> new IllegalStateException("Armure initiale introuvable : " + armor));
+        hero.addToInventory(weapon);
+        hero.addToInventory(armor);
+        hero.equipWeapon(startingWeapon);
+        hero.equipArmor(startingArmor);
         repository.create(hero);
         return outputMapper.toOutput(hero);
     }

@@ -1,5 +1,6 @@
 package hero.application.listHeroes;
 
+import hero.infrastructure.InMemoryEquipmentCatalog;
 import hero.application.HeroOutput;
 import hero.domain.Characteristic;
 import hero.domain.Hero;
@@ -27,7 +28,7 @@ class ListHeroesUseCaseTest {
     @BeforeEach
     void setUp() {
         repository = new InMemoryHeroRepository();
-        useCase = new ListHeroesUseCase(repository);
+        useCase = new ListHeroesUseCase(repository, new InMemoryEquipmentCatalog());
     }
 
     @Test

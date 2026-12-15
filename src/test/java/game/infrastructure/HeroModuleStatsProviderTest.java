@@ -17,7 +17,7 @@ class HeroModuleStatsProviderTest {
 
     private final InMemoryHeroRepository repository = new InMemoryHeroRepository();
     private final HeroModuleStatsProvider provider =
-            new HeroModuleStatsProvider(new GetHeroUseCase(repository));
+            new HeroModuleStatsProvider(new GetHeroUseCase(repository, new hero.infrastructure.InMemoryEquipmentCatalog()));
 
     @Test
     void readsTheNameAndMaximumHitPointsOfAHeroFromTheHeroModule() {

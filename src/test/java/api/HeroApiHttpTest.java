@@ -110,7 +110,7 @@ class HeroApiHttpTest {
                 .header("Content-Type", "application/json")
                 .header("Authorization", "Bearer bob")
                 .POST(HttpRequest.BodyPublishers.ofString(validHero("thorin"))).build());
-        assertError(response, 409, "HERO_ALREADY_EXISTS", "/heroes");
+        assertError(response, 409, "HERO_NAME_TAKEN", "/heroes");
     }
 
     @Test
@@ -137,14 +137,14 @@ class HeroApiHttpTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"A", " Mage", "Mage ", "Mage123", "Thorin!", "Jean  Pierre", "ABCDEFGHIJKLMNOPQRSTUVWXYZABCDE"})
+    @ValueSource(strings = {"", "A", " Mage", "Mage ", "Mage123", "Thorin!", "ABCDEFGHIJKLMNOPQRSTUVWXYZABCDE"})
     void h1RejectsInvalidNames(String name) throws Exception {
-        assertError(post(h1Body(name).toString()), 400, "INVALID_REQUEST", "/heroes");
+        assertError(post(h1Body(name).toString()), 422, "INVALID_HERO_NAME", "/heroes");
         assertTrue(heroRepository.findByOwnerId(ALICE).isEmpty());
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Jean Pierre", "Éowyn", "ABCDEFGHIJKLMNOPQRSTUVWXYZABCD"})
+    @ValueSource(strings = {"Jean Pierre", "Éowyn", "Jean  Pierre", "ABCDEFGHIJKLMNOPQRSTUVWXYZABCD"})
     void h1AcceptsValidNames(String name) throws Exception {
         assertEquals(201, post(h1Body(name).toString()).statusCode());
     }
@@ -179,7 +179,7 @@ class HeroApiHttpTest {
     void h1RejectsOutOfRangeAbilities(String field, int score) throws Exception {
         ObjectNode body = h1Body("Thorin");
         ((ObjectNode) body.path("abilities")).put(field, score);
-        assertError(post(body.toString()), 400, "INVALID_REQUEST", "/heroes");
+        assertError(post(body.toString()), 422, "INVALID_ABILITY_SCORE", "/heroes");
         assertTrue(heroRepository.findByOwnerId(ALICE).isEmpty());
     }
 
@@ -218,15 +218,17 @@ class HeroApiHttpTest {
         HttpResponse<String> response = post(body.toString());
         assertEquals(201, response.statusCode(), response.body());
         JsonNode hero = JSON.readTree(response.body());
-        assertEquals(16, hero.path("characteristics").path("STRENGTH").asInt());
-        assertEquals(16, hero.path("characteristics").path("CONSTITUTION").asInt());
-        assertEquals(15, hero.path("maxHitPoints").asInt());
-        assertEquals(15, hero.path("currentHitPoints").asInt());
+        assertEquals(16, hero.path("abilities").path("strength").path("score").asInt());
+        assertEquals(3, hero.path("abilities").path("strength").path("modifier").asInt());
+        assertEquals(16, hero.path("abilities").path("constitution").path("score").asInt());
+        assertEquals(3, hero.path("abilities").path("constitution").path("modifier").asInt());
+        assertEquals(15, hero.path("hitPoints").path("max").asInt());
+        assertEquals(15, hero.path("hitPoints").path("current").asInt());
         assertEquals(1, hero.path("level").asInt());
         assertEquals(0, hero.path("experience").asInt());
-        assertEquals("longsword", hero.path("weaponId").asText());
-        assertEquals("chain-mail", hero.path("armorId").asText());
-        assertEquals(2, hero.path("inventory").size());
+        assertEquals(JSON.readTree("{\"id\":\"longsword\",\"name\":\"Épée longue\"}"), hero.path("weapon"));
+        assertEquals(JSON.readTree("{\"id\":\"chain-mail\",\"name\":\"Armure de mailles\"}"), hero.path("armor"));
+        assertEquals(java.util.List.of("longsword", "chain-mail"), ids(hero.path("inventory")));
     }
 
     @Test
@@ -236,9 +238,10 @@ class HeroApiHttpTest {
         ((ObjectNode) body.path("abilities")).put("strength", 18).put("intelligence", 3);
         HttpResponse<String> response = post(body.toString());
         assertEquals(201, response.statusCode(), response.body());
-        JsonNode stats = JSON.readTree(response.body()).path("characteristics");
-        assertEquals(20, stats.path("STRENGTH").asInt());
-        assertEquals(2, stats.path("INTELLIGENCE").asInt());
+        JsonNode stats = JSON.readTree(response.body()).path("abilities");
+        assertEquals(20, stats.path("strength").path("score").asInt());
+        assertEquals(2, stats.path("intelligence").path("score").asInt());
+        assertEquals(-4, stats.path("intelligence").path("modifier").asInt());
     }
 
     @Test
@@ -246,10 +249,9 @@ class HeroApiHttpTest {
         HttpResponse<String> response = post(validHero("Legolas"));
         assertEquals(201, response.statusCode(), response.body());
         JsonNode hero = JSON.readTree(response.body());
-        assertEquals("bow", hero.path("weaponId").asText());
-        assertEquals("leather-armor", hero.path("armorId").asText());
-        assertTrue(hero.path("inventory").toString().contains("bow"));
-        assertTrue(hero.path("inventory").toString().contains("leather-armor"));
+        assertEquals("bow", hero.path("weapon").path("id").asText());
+        assertEquals("leather-armor", hero.path("armor").path("id").asText());
+        assertEquals(java.util.List.of("bow", "leather-armor"), ids(hero.path("inventory")));
     }
 
     @Test
@@ -273,8 +275,8 @@ class HeroApiHttpTest {
         assertEquals("RANGER", hero.path("heroClass").asText());
         assertEquals(1, hero.path("level").asInt());
         assertEquals(12, hero.size());
-        assertTrue(hero.path("maxHitPoints").asInt() > 0);
-        assertEquals(hero.path("maxHitPoints"), hero.path("currentHitPoints"));
+        assertTrue(hero.path("hitPoints").path("max").asInt() > 0);
+        assertEquals(hero.path("hitPoints").path("max"), hero.path("hitPoints").path("current"));
 
         URI location = URI.create(created.headers().firstValue("Location").orElseThrow());
         assertEquals(baseUri.resolve("heroes/" + id), location);
@@ -331,7 +333,7 @@ class HeroApiHttpTest {
         assertEquals("WARRIOR", hero1.path("heroClass").asText());
         assertEquals(1, hero1.path("level").asInt());
         assertEquals(5, hero1.size());
-        assertFalse(hero1.has("currentHitPoints"));
+        assertFalse(hero1.has("hitPoints"));
         assertFalse(hero1.has("inventory"));
 
 
@@ -375,7 +377,7 @@ class HeroApiHttpTest {
         assertEquals(201, added.statusCode(), added.body());
         assertJson(added);
         JsonNode updatedHero = JSON.readTree(added.body());
-        assertEquals(JSON.createArrayNode().add("healing-potion"), updatedHero.path("inventory"));
+        assertEquals(java.util.List.of("healing-potion"), ids(updatedHero.path("inventory")));
 
         HttpResponse<String> fetched = getWithAuth("heroes/" + sora.getHeroId(), "alice");
         assertEquals(200, fetched.statusCode(), fetched.body());
@@ -385,7 +387,7 @@ class HeroApiHttpTest {
     @Test
     void rejectsDuplicateHeroNames() throws Exception {
         assertEquals(201, post(validHero("Luna")).statusCode());
-        assertError(post(validHero("Luna")), 409, "HERO_ALREADY_EXISTS", "/heroes");
+        assertError(post(validHero("Luna")), 409, "HERO_NAME_TAKEN", "/heroes");
     }
 
     @Test
@@ -403,11 +405,7 @@ class HeroApiHttpTest {
     @MethodSource("invalidHeroFields")
     void rejectsInvalidHeroData(String field, Object value) throws Exception {
         ObjectNode request = (ObjectNode) JSON.readTree(validHero("Invalid hero"));
-        if (field.equals("strength")) {
-            ((ObjectNode) request.path("abilities")).set(field, JSON.valueToTree(value));
-        } else {
-            request.set(field, JSON.valueToTree(value));
-        }
+        request.set(field, JSON.valueToTree(value));
 
         assertError(post(JSON.writeValueAsString(request)), 400, "INVALID_REQUEST", "/heroes");
     }
@@ -415,12 +413,10 @@ class HeroApiHttpTest {
     static Stream<Arguments> invalidHeroFields() {
         return Stream.of(
                 Arguments.of("name", null),
-                Arguments.of("name", ""),
                 Arguments.of("species", "UNKNOWN"),
                 Arguments.of("species", null),
                 Arguments.of("heroClass", "UNKNOWN"),
-                Arguments.of("strength", 2),
-                Arguments.of("strength", 19));
+                Arguments.of("heroClass", "MAGE"));
     }
 
     @ParameterizedTest
@@ -550,5 +546,11 @@ class HeroApiHttpTest {
                 }
             });
         }
+    }
+
+    private static java.util.List<String> ids(JsonNode items) {
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        items.forEach(item -> ids.add(item.path("id").asText()));
+        return ids;
     }
 }

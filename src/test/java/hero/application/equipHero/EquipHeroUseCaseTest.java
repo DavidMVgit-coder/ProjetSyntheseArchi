@@ -46,7 +46,7 @@ class EquipHeroUseCaseTest {
     void theOwnerEquipsAWeapon() {
         HeroOutput output = useCase.equipWeapon(thorin.getHeroId(), "dagger", aria);
 
-        assertEquals("dagger", output.weaponId());
+        assertEquals(new HeroOutput.Item("dagger", "Dague"), output.weapon());
         assertEquals(Optional.of("dagger"), thorin.getWeaponId());
     }
 
@@ -54,7 +54,7 @@ class EquipHeroUseCaseTest {
     void theOwnerEquipsAnArmor() {
         HeroOutput output = useCase.equipArmor(thorin.getHeroId(), "leather-armor", aria);
 
-        assertEquals("leather-armor", output.armorId());
+        assertEquals(new HeroOutput.Item("leather-armor", "Armure de cuir"), output.armor());
     }
 
     @Test

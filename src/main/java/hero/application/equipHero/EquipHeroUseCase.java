@@ -16,11 +16,12 @@ public class EquipHeroUseCase {
 
     private final HeroRepository heroRepository;
     private final EquipmentCatalog equipmentCatalog;
-    private final HeroOutputMapper outputMapper = new HeroOutputMapper();
+    private final HeroOutputMapper outputMapper;
 
     public EquipHeroUseCase(HeroRepository heroRepository, EquipmentCatalog equipmentCatalog) {
         this.heroRepository = Objects.requireNonNull(heroRepository);
         this.equipmentCatalog = Objects.requireNonNull(equipmentCatalog);
+        this.outputMapper = new HeroOutputMapper(equipmentCatalog);
     }
 
     public HeroOutput equipWeapon(UUID heroId, String equipmentId, UUID authenticatedPlayerId) {

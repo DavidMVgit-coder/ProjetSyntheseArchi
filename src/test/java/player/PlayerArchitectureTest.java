@@ -33,5 +33,5 @@ class PlayerArchitectureTest {
     @ArchTest
     static final ArchRule playerContextIsIndependentFromOtherContexts =
             noClasses().that().resideInAPackage("player..")
-                    .should().dependOnClassesThat().resideInAnyPackage("lobby..", "hero..", "item..");
+                    .should().dependOnClassesThat().resideInAnyPackage("lobby..", "hero..");
 }

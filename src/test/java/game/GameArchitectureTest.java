@@ -27,12 +27,12 @@ class GameArchitectureTest {
     @ArchTest
     static final ArchRule onlyTheInfrastructureTalksToOtherContexts =
             noClasses().that().resideInAnyPackage("game.domain..", "game.application..")
-                    .should().dependOnClassesThat().resideInAnyPackage("hero..", "player..", "lobby..", "item..");
+                    .should().dependOnClassesThat().resideInAnyPackage("hero..", "player..", "lobby..");
 
     @ArchTest
     static final ArchRule infrastructureOnlyUsesThePublicApplicationLayerOfHero =
             noClasses().that().resideInAPackage("game.infrastructure..")
                     .should().dependOnClassesThat().resideInAnyPackage(
                             "hero.domain..", "hero.infrastructure..", "hero.api..",
-                            "player..", "lobby..", "item..");
+                            "player..", "lobby..");
 }

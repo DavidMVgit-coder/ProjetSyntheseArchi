@@ -1,10 +1,8 @@
-package item.api;
+package hero.api;
 
 import api.security.AuthenticatedPlayer;
-import hero.api.HeroResponse;
-import hero.api.HeroResponseMapper;
 import hero.application.HeroOutput;
-import item.application.addItemToInventory.AddItemToInventoryUseCase;
+import hero.application.addItemToInventory.AddItemToInventoryUseCase;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.POST;

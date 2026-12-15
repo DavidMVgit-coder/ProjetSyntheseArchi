@@ -1,4 +1,4 @@
-package item.application.addItemToInventory;
+package hero.application.addItemToInventory;
 
 import hero.application.HeroAccessDeniedException;
 import hero.application.HeroOutput;

@@ -13,7 +13,6 @@ import hero.application.getHero.InvalidHeroIdException;
 import hero.domain.exception.DomainException;
 import hero.domain.exception.HeroAlreadyExistsException;
 import hero.domain.exception.HeroInventoryFullException;
-import item.domain.exception.InventoryFullException;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotAuthorizedException;
 import hero.application.HeroAccessDeniedException;
@@ -185,7 +184,7 @@ public class ApiExceptionHandler implements ExceptionMapper<Exception> {
         if (exception instanceof InvalidAttackException attackException) {
             return attackError(attackException);
         }
-        if (exception instanceof HeroInventoryFullException || exception instanceof InventoryFullException) {
+        if (exception instanceof HeroInventoryFullException) {
             return error(Response.Status.CONFLICT, "INVENTORY_FULL", "L'inventaire du héros est plein.");
         }
         if (exception instanceof DomainException

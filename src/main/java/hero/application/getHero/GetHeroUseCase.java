@@ -1,8 +1,8 @@
 package hero.application.getHero;
 
-import hero.application.HeroAccessDeniedException;
 import hero.application.HeroOutput;
 import hero.application.HeroOutputMapper;
+import hero.application.OwnedHeroes;
 import hero.application.port.EquipmentCatalog;
 import hero.application.port.HeroRepository;
 import hero.domain.Hero;
@@ -28,15 +28,10 @@ public class GetHeroUseCase {
     }
 
     public HeroOutput execute(String id, UUID authenticatedPlayerId) {
-        Objects.requireNonNull(authenticatedPlayerId, "authenticatedPlayerId has to be null");
+        Objects.requireNonNull(authenticatedPlayerId, "Le joueur authentifié est obligatoire.");
         UUID heroId = parseHeroId(id);
 
-        Hero hero = repository.fetchById(heroId)
-                .orElseThrow(() -> new HeroNotFoundException(id));
-
-        if (!hero.isOwnedBy(authenticatedPlayerId)) {
-            throw new HeroAccessDeniedException();
-        }
+        Hero hero = OwnedHeroes.find(repository, heroId, authenticatedPlayerId);
 
         return outputMapper.toOutput(hero);
     }

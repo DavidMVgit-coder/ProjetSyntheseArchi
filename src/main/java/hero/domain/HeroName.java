@@ -2,6 +2,7 @@ package hero.domain;
 
 import hero.domain.exception.InvalidHeroNameException;
 
+import java.util.Locale;
 import java.util.Objects;
 
 public final class HeroName {
@@ -56,7 +57,7 @@ public final class HeroName {
 
     @Override
     public int hashCode() {
-        return Objects.hash(value.toLowerCase(java.util.Locale.ROOT));
+        return Objects.hash(value.toLowerCase(Locale.ROOT));
     }
 
     @Override

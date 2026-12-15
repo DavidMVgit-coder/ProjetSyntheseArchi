@@ -5,6 +5,7 @@ import hero.application.HeroOutput;
 import hero.application.createHero.CreateHeroCommand;
 import hero.application.createHero.CreateHeroUseCase;
 import hero.application.getHero.GetHeroUseCase;
+import hero.infrastructure.InMemoryEquipmentCatalog;
 import hero.infrastructure.InMemoryHeroRepository;
 import org.junit.jupiter.api.Test;
 
@@ -17,11 +18,11 @@ class HeroModuleStatsProviderTest {
 
     private final InMemoryHeroRepository repository = new InMemoryHeroRepository();
     private final HeroModuleStatsProvider provider =
-            new HeroModuleStatsProvider(new GetHeroUseCase(repository, new hero.infrastructure.InMemoryEquipmentCatalog()));
+            new HeroModuleStatsProvider(new GetHeroUseCase(repository, new InMemoryEquipmentCatalog()));
 
     @Test
     void readsTheNameAndMaximumHitPointsOfAHeroFromTheHeroModule() {
-        HeroOutput created = new CreateHeroUseCase(repository, new hero.infrastructure.InMemoryEquipmentCatalog()).execute(
+        HeroOutput created = new CreateHeroUseCase(repository, new InMemoryEquipmentCatalog()).execute(
                 new CreateHeroCommand("Aria", "ELF", "RANGER", 10, 15, 12, 13, 14, 11), UUID.randomUUID());
 
         HeroStats stats = provider.findById(UUID.fromString(created.id())).orElseThrow();

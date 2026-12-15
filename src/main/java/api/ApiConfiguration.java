@@ -123,7 +123,6 @@ public class ApiConfiguration extends ResourceConfig {
         PlayerRepository playerRepository = new InMemoryPlayerRepository();
         PasswordHasher passwordHasher = new Argon2PasswordHasher();
         TokenService tokenService = new InMemoryTokenService();
-        ListHeroesUseCase listHeroesUseCase = new ListHeroesUseCase(repository, equipmentCatalog);
         LobbyOutputMapper lobbyOutputMapper = new LobbyOutputMapper(
                 playerId -> playerRepository.findById(playerId).map(player -> player.getPseudonym().getValue()),
                 heroCatalog);
@@ -132,26 +131,28 @@ public class ApiConfiguration extends ResourceConfig {
             @Override
             protected void configure() {
                 bind(new CreateHeroUseCase(repository, equipmentCatalog)).to(CreateHeroUseCase.class);
+                bind(new ListHeroesUseCase(repository, equipmentCatalog)).to(ListHeroesUseCase.class);
+                bind(getHeroUseCase).to(GetHeroUseCase.class);
                 bind(new EquipHeroUseCase(repository, equipmentCatalog)).to(EquipHeroUseCase.class);
                 bind(new UnequipHeroUseCase(repository, combatStatus, equipmentCatalog)).to(UnequipHeroUseCase.class);
+                bind(new AddItemToInventoryUseCase(repository, equipmentCatalog)).to(AddItemToInventoryUseCase.class);
+                bind(new UseItemUseCase(repository, equipmentCatalog, combatStatus, dice)).to(UseItemUseCase.class);
                 bind(new ListEquipmentUseCase(equipmentCatalog)).to(ListEquipmentUseCase.class);
                 bind(new GetEquipmentUseCase(equipmentCatalog)).to(GetEquipmentUseCase.class);
-                bind(new UseItemUseCase(repository, equipmentCatalog, combatStatus, dice))
-                        .to(UseItemUseCase.class);
+
+                bind(new GetGameUseCase(gameRepository, heroStatsProvider)).to(GetGameUseCase.class);
                 bind(attackHeroUseCase).to(AttackHeroUseCase.class);
-                bind(listHeroesUseCase).to(ListHeroesUseCase.class);
-                bind(getHeroUseCase).to(GetHeroUseCase.class);
-                bind(new AddItemToInventoryUseCase(repository, equipmentCatalog)).to(AddItemToInventoryUseCase.class);
+
                 bind(new CreateLobbyUseCase(lobbyRepository, lobbyOutputMapper)).to(CreateLobbyUseCase.class);
-                bind(new JoinLobbyUseCase(lobbyRepository, lobbyOutputMapper)).to(JoinLobbyUseCase.class);
-                bind(new LeaveLobbyUseCase(lobbyRepository)).to(LeaveLobbyUseCase.class);
                 bind(new ListLobbiesUseCase(lobbyRepository)).to(ListLobbiesUseCase.class);
                 bind(new GetLobbyUseCase(lobbyRepository, lobbyOutputMapper)).to(GetLobbyUseCase.class);
+                bind(new JoinLobbyUseCase(lobbyRepository, lobbyOutputMapper)).to(JoinLobbyUseCase.class);
+                bind(new LeaveLobbyUseCase(lobbyRepository)).to(LeaveLobbyUseCase.class);
                 bind(new SelectHeroUseCase(lobbyRepository, heroCatalog, activeGames, lobbyOutputMapper))
                         .to(SelectHeroUseCase.class);
                 bind(new StartGameUseCase(lobbyRepository, new GameModuleLauncher(createGameUseCase)))
                         .to(StartGameUseCase.class);
-                bind(new GetGameUseCase(gameRepository, heroStatsProvider)).to(GetGameUseCase.class);
+
                 bind(new CreatePlayerUseCase(playerRepository, passwordHasher)).to(CreatePlayerUseCase.class);
                 bind(new GetPlayerProfileUseCase(playerRepository)).to(GetPlayerProfileUseCase.class);
                 bind(new LoginUseCase(playerRepository, passwordHasher, tokenService)).to(LoginUseCase.class);
@@ -170,6 +171,5 @@ public class ApiConfiguration extends ResourceConfig {
         register(ApiExceptionHandler.class);
         register(JsonConfiguration.class);
         register(JacksonFeature.withoutExceptionMappers());
-
     }
 }

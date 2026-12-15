@@ -1,5 +1,8 @@
 package api;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import hero.domain.Characteristic;
 import hero.domain.Hero;
 import hero.domain.HeroClass;
@@ -7,9 +10,6 @@ import hero.domain.HeroFactory;
 import hero.domain.HeroName;
 import hero.domain.Species;
 import hero.infrastructure.InMemoryHeroRepository;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.annotation.Priority;
 import jakarta.ws.rs.Priorities;
 import jakarta.ws.rs.container.ContainerRequestContext;
@@ -33,7 +33,9 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.security.Principal;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -228,7 +230,7 @@ class HeroApiHttpTest {
         assertEquals(0, hero.path("experience").asInt());
         assertEquals(JSON.readTree("{\"id\":\"longsword\",\"name\":\"Épée longue\"}"), hero.path("weapon"));
         assertEquals(JSON.readTree("{\"id\":\"chain-mail\",\"name\":\"Armure de mailles\"}"), hero.path("armor"));
-        assertEquals(java.util.List.of("longsword", "chain-mail"), ids(hero.path("inventory")));
+        assertEquals(List.of("longsword", "chain-mail"), ids(hero.path("inventory")));
     }
 
     @Test
@@ -251,7 +253,7 @@ class HeroApiHttpTest {
         JsonNode hero = JSON.readTree(response.body());
         assertEquals("bow", hero.path("weapon").path("id").asText());
         assertEquals("leather-armor", hero.path("armor").path("id").asText());
-        assertEquals(java.util.List.of("bow", "leather-armor"), ids(hero.path("inventory")));
+        assertEquals(List.of("bow", "leather-armor"), ids(hero.path("inventory")));
     }
 
     @Test
@@ -377,7 +379,7 @@ class HeroApiHttpTest {
         assertEquals(201, added.statusCode(), added.body());
         assertJson(added);
         JsonNode updatedHero = JSON.readTree(added.body());
-        assertEquals(java.util.List.of("healing-potion"), ids(updatedHero.path("inventory")));
+        assertEquals(List.of("healing-potion"), ids(updatedHero.path("inventory")));
 
         HttpResponse<String> fetched = getWithAuth("heroes/" + sora.getHeroId(), "alice");
         assertEquals(200, fetched.statusCode(), fetched.body());
@@ -548,8 +550,8 @@ class HeroApiHttpTest {
         }
     }
 
-    private static java.util.List<String> ids(JsonNode items) {
-        java.util.List<String> ids = new java.util.ArrayList<>();
+    private static List<String> ids(JsonNode items) {
+        List<String> ids = new ArrayList<>();
         items.forEach(item -> ids.add(item.path("id").asText()));
         return ids;
     }

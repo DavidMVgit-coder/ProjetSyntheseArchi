@@ -18,6 +18,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -66,7 +68,7 @@ class AddItemToInventoryApiHttpTest {
         JsonNode updated = add("dagger");
 
         assertEquals(initialHero.get("id"), updated.get("id"));
-        assertEquals(java.util.List.of("bow", "leather-armor", "dagger"), ids(updated.get("inventory")));
+        assertEquals(List.of("bow", "leather-armor", "dagger"), ids(updated.get("inventory")));
         assertEquals("bow", updated.get("weapon").get("id").asText());
         assertEquals("leather-armor", updated.get("armor").get("id").asText());
         assertEquals(updated, getHero());
@@ -81,7 +83,7 @@ class AddItemToInventoryApiHttpTest {
         add("dagger");
         JsonNode updated = add("dagger");
 
-        assertEquals(java.util.List.of("bow", "leather-armor", "dagger", "dagger"), ids(updated.get("inventory")));
+        assertEquals(List.of("bow", "leather-armor", "dagger", "dagger"), ids(updated.get("inventory")));
         assertEquals("Dague", updated.get("inventory").get(3).get("name").asText());
         assertEquals(updated, getHero());
     }
@@ -199,8 +201,8 @@ class AddItemToInventoryApiHttpTest {
         assertEquals(code, assertJson(response, status).get("error").asText());
     }
 
-    private static java.util.List<String> ids(JsonNode items) {
-        java.util.List<String> ids = new java.util.ArrayList<>();
+    private static List<String> ids(JsonNode items) {
+        List<String> ids = new ArrayList<>();
         items.forEach(item -> ids.add(item.path("id").asText()));
         return ids;
     }

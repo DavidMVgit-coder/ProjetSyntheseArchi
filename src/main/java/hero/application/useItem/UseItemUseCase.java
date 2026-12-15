@@ -1,8 +1,7 @@
 package hero.application.useItem;
 
-import hero.application.HeroAccessDeniedException;
+import hero.application.OwnedHeroes;
 import hero.application.equipHero.EquipmentNotFoundException;
-import hero.application.getHero.HeroNotFoundException;
 import hero.application.port.CombatStatus;
 import hero.application.port.EquipmentCatalog;
 import hero.application.port.HeroRepository;
@@ -29,11 +28,7 @@ public class UseItemUseCase {
     }
 
     public UseItemOutput execute(UUID heroId, String equipmentId, UUID authenticatedPlayerId) {
-        Hero hero = heroRepository.fetchById(heroId)
-                .orElseThrow(() -> new HeroNotFoundException(heroId.toString()));
-        if (!hero.isOwnedBy(authenticatedPlayerId)) {
-            throw new HeroAccessDeniedException();
-        }
+        Hero hero = OwnedHeroes.find(heroRepository, heroId, authenticatedPlayerId);
 
         Equipment item = equipmentCatalog.findById(equipmentId)
                 .orElseThrow(() -> new EquipmentNotFoundException(equipmentId));

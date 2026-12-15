@@ -33,9 +33,6 @@ public class CreateHeroUseCase {
 
     public HeroOutput execute(CreateHeroCommand command, UUID ownerId) {
         Objects.requireNonNull(ownerId, "Le joueur authentifié est obligatoire.");
-        return create(command, ownerId);
-    }
-    private HeroOutput create(CreateHeroCommand command, UUID ownerId) {
         if (command == null) {
             throw new InvalidHeroInputException("Le corps de la requête est obligatoire.");
         }
@@ -46,27 +43,35 @@ public class CreateHeroUseCase {
         Species species = parseEnum(command.species(), Species.class, "species");
         HeroClass heroClass = parseEnum(command.heroClass(), HeroClass.class, "heroClass");
 
-        Map<Characteristic, Integer> baseValues = new EnumMap<>(Characteristic.class);
-        baseValues.put(Characteristic.STRENGTH, command.strength());
-        baseValues.put(Characteristic.DEXTERITY, command.dexterity());
-        baseValues.put(Characteristic.CONSTITUTION, command.constitution());
-        baseValues.put(Characteristic.INTELLIGENCE, command.intelligence());
-        baseValues.put(Characteristic.WISDOM, command.wisdom());
-        baseValues.put(Characteristic.CHARISMA, command.charisma());
-
-        Hero hero = HeroFactory.createHeroLevel1(ownerId, name, species, heroClass, baseValues);
-        String weapon = heroClass.getStartingWeaponId();
-        String armor = heroClass.getStartingArmorId();
-        Equipment startingWeapon = equipmentCatalog.findById(weapon)
-                .orElseThrow(() -> new IllegalStateException("Arme initiale introuvable : " + weapon));
-        Equipment startingArmor = equipmentCatalog.findById(armor)
-                .orElseThrow(() -> new IllegalStateException("Armure initiale introuvable : " + armor));
-        hero.addToInventory(weapon);
-        hero.addToInventory(armor);
-        hero.equipWeapon(startingWeapon);
-        hero.equipArmor(startingArmor);
+        Hero hero = HeroFactory.createHeroLevel1(ownerId, name, species, heroClass, abilitiesOf(command));
+        equipStartingGear(hero, heroClass);
         repository.create(hero);
         return outputMapper.toOutput(hero);
+    }
+
+    private static Map<Characteristic, Integer> abilitiesOf(CreateHeroCommand command) {
+        Map<Characteristic, Integer> abilities = new EnumMap<>(Characteristic.class);
+        abilities.put(Characteristic.STRENGTH, command.strength());
+        abilities.put(Characteristic.DEXTERITY, command.dexterity());
+        abilities.put(Characteristic.CONSTITUTION, command.constitution());
+        abilities.put(Characteristic.INTELLIGENCE, command.intelligence());
+        abilities.put(Characteristic.WISDOM, command.wisdom());
+        abilities.put(Characteristic.CHARISMA, command.charisma());
+        return abilities;
+    }
+
+    private void equipStartingGear(Hero hero, HeroClass heroClass) {
+        Equipment weapon = startingEquipment(heroClass.getStartingWeaponId());
+        Equipment armor = startingEquipment(heroClass.getStartingArmorId());
+        hero.addToInventory(weapon.id());
+        hero.addToInventory(armor.id());
+        hero.equipWeapon(weapon);
+        hero.equipArmor(armor);
+    }
+
+    private Equipment startingEquipment(String equipmentId) {
+        return equipmentCatalog.findById(equipmentId)
+                .orElseThrow(() -> new IllegalStateException("Équipement de départ introuvable : " + equipmentId));
     }
 
     private static <E extends Enum<E>> E parseEnum(String value, Class<E> enumType, String field) {

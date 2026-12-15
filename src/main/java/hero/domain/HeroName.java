@@ -2,6 +2,7 @@ package hero.domain;
 
 import hero.domain.exception.InvalidHeroNameException;
 
+import java.util.Locale;
 import java.util.Objects;
 
 public final class HeroName {
@@ -34,23 +35,7 @@ public final class HeroName {
             return false;
         }
 
-        boolean previousSpace = false;
-
-        for (int i = 0; i < value.length(); i++) {
-            char character = value.charAt(i);
-            if (character == ' ') {
-                if (previousSpace) {
-                    return false;
-                }
-                previousSpace = true;
-            } else if (!Character.isLetter(character)) {
-                return false;
-            } else {
-                previousSpace = false;
-            }
-        }
-
-        return true;
+        return value.chars().allMatch(character -> character == ' ' || Character.isLetter(character));
     }
 
     public String getValue() {
@@ -72,7 +57,7 @@ public final class HeroName {
 
     @Override
     public int hashCode() {
-        return Objects.hash(value.toLowerCase(java.util.Locale.ROOT));
+        return Objects.hash(value.toLowerCase(Locale.ROOT));
     }
 
     @Override

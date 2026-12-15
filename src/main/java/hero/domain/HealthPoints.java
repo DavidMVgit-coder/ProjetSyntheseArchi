@@ -47,10 +47,6 @@ public final class HealthPoints {
         return new HealthPoints(maximum + gain, current + gain);
     }
 
-    public HealthPoints restoreFully() {
-        return new HealthPoints(maximum, maximum);
-    }
-
     public boolean isUnconscious() {
         return current == 0;
     }

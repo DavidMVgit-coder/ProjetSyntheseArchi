@@ -4,8 +4,8 @@ import hero.application.HeroAccessDeniedException;
 import hero.application.HeroOutput;
 import hero.application.createHero.CreateHeroCommand;
 import hero.application.createHero.CreateHeroUseCase;
-import hero.application.getHero.HeroNotFoundException;
-import hero.application.useItem.HeroOutOfCombatException;
+import hero.application.HeroNotFoundException;
+import hero.application.HeroOutOfCombatException;
 import hero.infrastructure.InMemoryEquipmentCatalog;
 import hero.infrastructure.InMemoryHeroRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,7 +21,7 @@ class UnequipHeroUseCaseTest {
 
     private final UUID owner = UUID.randomUUID();
     private final InMemoryHeroRepository heroes = new InMemoryHeroRepository();
-    private final UnequipHeroUseCase useCase = new UnequipHeroUseCase(heroes, id -> false);
+    private final UnequipHeroUseCase useCase = new UnequipHeroUseCase(heroes, id -> false, new InMemoryEquipmentCatalog());
     private HeroOutput initialHero;
     private UUID heroId;
 
@@ -37,8 +37,8 @@ class UnequipHeroUseCaseTest {
     void theOwnerCanUnequipTheWeaponTwice() {
         HeroOutput output = useCase.unequipWeapon(heroId, owner);
 
-        assertNull(output.weaponId());
-        assertEquals(initialHero.armorId(), output.armorId());
+        assertNull(output.weapon());
+        assertEquals(initialHero.armor(), output.armor());
         assertEquals(initialHero.inventory(), output.inventory());
         assertEquals(output, useCase.unequipWeapon(heroId, owner));
     }
@@ -47,9 +47,9 @@ class UnequipHeroUseCaseTest {
     void theOwnerCanUnequipTheArmorTwice() {
         HeroOutput output = useCase.unequipArmor(heroId, owner);
 
-        assertNull(output.armorId());
+        assertNull(output.armor());
         assertEquals(12, output.armorClass());
-        assertEquals(initialHero.weaponId(), output.weaponId());
+        assertEquals(initialHero.weapon(), output.weapon());
         assertEquals(initialHero.inventory(), output.inventory());
         assertEquals(output, useCase.unequipArmor(heroId, owner));
     }
@@ -62,14 +62,14 @@ class UnequipHeroUseCaseTest {
     @Test
     void anotherPlayerCannotUnequipTheHero() {
         assertThrows(HeroAccessDeniedException.class, () -> useCase.unequipWeapon(heroId, UUID.randomUUID()));
-        assertEquals(initialHero.weaponId(), heroes.fetchById(heroId).orElseThrow().getWeaponId().orElseThrow());
+        assertEquals(initialHero.weapon().id(), heroes.fetchById(heroId).orElseThrow().getWeaponId().orElseThrow());
     }
 
     @Test
     void anEliminatedHeroKeepsTheirEquipmentUntilTheGameEnds() {
-        UnequipHeroUseCase inGame = new UnequipHeroUseCase(heroes, heroId::equals);
+        UnequipHeroUseCase inGame = new UnequipHeroUseCase(heroes, heroId::equals, new InMemoryEquipmentCatalog());
 
         assertThrows(HeroOutOfCombatException.class, () -> inGame.unequipArmor(heroId, owner));
-        assertEquals(initialHero.armorId(), heroes.fetchById(heroId).orElseThrow().getArmorId().orElseThrow());
+        assertEquals(initialHero.armor().id(), heroes.fetchById(heroId).orElseThrow().getArmorId().orElseThrow());
     }
 }

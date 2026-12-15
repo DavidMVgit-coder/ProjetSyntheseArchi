@@ -106,12 +106,7 @@ class PlayerApiHttpTest {
     }
 
     private void assertError(HttpResponse<String> response, int status, String code) throws Exception {
-        assertEquals(status, response.statusCode(), response.body());
-        JsonNode error = JSON.readTree(response.body());
-        assertEquals(status, error.path("status").asInt());
-        assertEquals(code, error.path("code").asText());
-        assertEquals("/players", error.path("path").asText());
-        assertFalse(error.path("message").asText().isBlank());
+        ApiAssertions.assertError(response, status, code);
         assertFalse(response.body().contains("dragon-2026"));
     }
 }

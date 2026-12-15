@@ -7,28 +7,28 @@ import game.application.attackHero.AttackHeroUseCase;
 import game.application.getGame.GameAccessDeniedException;
 import game.application.getGame.GameNotFoundException;
 import game.domain.exception.InvalidAttackException;
+import hero.application.HeroAccessDeniedException;
 import hero.application.InvalidHeroInputException;
-import hero.application.getHero.HeroNotFoundException;
-import hero.application.getHero.InvalidHeroIdException;
+import hero.application.EquipmentNotFoundException;
+import hero.application.HeroNotFoundException;
+import hero.application.InvalidHeroIdException;
+import hero.application.HeroOutOfCombatException;
 import hero.domain.exception.DomainException;
+import hero.domain.exception.EquipmentNotAllowedException;
 import hero.domain.exception.HeroAlreadyExistsException;
 import hero.domain.exception.HeroInventoryFullException;
-import item.domain.exception.InventoryFullException;
-import jakarta.ws.rs.BadRequestException;
-import jakarta.ws.rs.NotAuthorizedException;
-import hero.application.HeroAccessDeniedException;
-import hero.application.equipHero.EquipmentNotFoundException;
-import hero.application.useItem.HeroOutOfCombatException;
-import hero.domain.exception.EquipmentNotAllowedException;
+import hero.domain.exception.InvalidCharacteristicException;
+import hero.domain.exception.InvalidHeroNameException;
 import hero.domain.exception.ItemNotInInventoryException;
 import hero.domain.exception.ItemNotUsableException;
+import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.NotAuthorizedException;
 import jakarta.ws.rs.WebApplicationException;
-import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import jakarta.ws.rs.core.UriInfo;
 import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
+import lobby.api.InvalidLobbyRequestException;
 import lobby.application.ForbiddenActionException;
 import lobby.application.LobbyNotFoundException;
 import lobby.application.selectHero.HeroInGameException;
@@ -50,187 +50,125 @@ import player.domain.exception.InvalidPlayerDataException;
 import player.domain.exception.PasswordTooShortException;
 import player.domain.exception.PseudonymAlreadyTakenException;
 
-import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 @Provider
 public class ApiExceptionHandler implements ExceptionMapper<Exception> {
 
-    private static final int UNPROCESSABLE_ENTITY_STATUS = 422;
-
-    private static final Response.StatusType UNPROCESSABLE_ENTITY = new Response.StatusType() {
-        @Override
-        public int getStatusCode() {
-            return UNPROCESSABLE_ENTITY_STATUS;
-        }
-
-        @Override
-        public Response.Status.Family getFamily() {
-            return Response.Status.Family.CLIENT_ERROR;
-        }
-
-        @Override
-        public String getReasonPhrase() {
-            return "Unprocessable Entity";
-        }
-    };
-
     private static final Logger LOGGER = Logger.getLogger(ApiExceptionHandler.class.getName());
 
-    @Context
-    private UriInfo uriInfo;
+    private record ErrorMapping(int status, String code, String fixedDescription) {
+    }
+
+    private static final Map<Class<? extends Exception>, ErrorMapping> ERRORS = new LinkedHashMap<>();
+
+    static {
+        on(NotAuthorizedException.class, 401, "NOT_AUTHENTICATED", "Un joueur authentifié est requis.");
+        on(AuthenticationRequiredException.class, 401, "NOT_AUTHENTICATED");
+        on(InvalidCredentialsException.class, 401, "INVALID_CREDENTIALS");
+
+        on(HeroAccessDeniedException.class, 403, "FORBIDDEN");
+        on(GameAccessDeniedException.class, 403, "FORBIDDEN");
+        on(ForbiddenActionException.class, 403, "FORBIDDEN");
+        on(ProfileAccessForbiddenException.class, 403, "FORBIDDEN");
+        on(NotHostException.class, 403, "NOT_HOST");
+
+        on(EquipmentNotFoundException.class, 404, "EQUIPMENT_NOT_FOUND");
+        on(GameNotFoundException.class, 404, "GAME_NOT_FOUND");
+        on(LobbyNotFoundException.class, 404, "LOBBY_NOT_FOUND");
+        on(PlayerNotInLobbyException.class, 404, "PLAYER_NOT_IN_LOBBY");
+        on(PlayerNotFoundException.class, 404, "PLAYER_NOT_FOUND");
+        on(UnknownHeroException.class, 404, "HERO_NOT_FOUND");
+        on(HeroNotFoundException.class, 404, "HERO_NOT_FOUND");
+        on(AttackHeroUseCase.HeroNotFoundException.class, 404, "HERO_NOT_FOUND");
+        on(AttackHeroUseCase.TargetNotFoundException.class, 404, "TARGET_NOT_FOUND");
+
+        on(ItemNotInInventoryException.class, 409, "ITEM_NOT_IN_INVENTORY");
+        on(HeroOutOfCombatException.class, 409, "HERO_OUT_OF_COMBAT");
+        on(PlayerAlreadyInOpenLobbyException.class, 409, "ALREADY_IN_LOBBY");
+        on(LobbyFullException.class, 409, "LOBBY_FULL");
+        on(AlreadyMemberException.class, 409, "ALREADY_MEMBER");
+        on(HeroInGameException.class, 409, "HERO_IN_GAME");
+        on(NotEnoughPlayersException.class, 409, "NOT_ENOUGH_PLAYERS");
+        on(PlayersNotReadyException.class, 409, "PLAYERS_NOT_READY");
+        on(GameAlreadyStartedException.class, 409, "GAME_ALREADY_STARTED");
+        on(PseudonymAlreadyTakenException.class, 409, "PSEUDONYM_TAKEN");
+        on(EmailAlreadyTakenException.class, 409, "EMAIL_TAKEN");
+        on(HeroAlreadyExistsException.class, 409, "HERO_NAME_TAKEN");
+        on(HeroInventoryFullException.class, 409, "INVENTORY_FULL", "L'inventaire du héros est plein.");
+
+        on(ItemNotUsableException.class, 422, "ITEM_NOT_USABLE");
+        on(EquipmentNotAllowedException.class, 422, "EQUIPMENT_NOT_ALLOWED");
+        on(PasswordTooShortException.class, 422, "PASSWORD_TOO_SHORT");
+        on(InvalidHeroNameException.class, 422, "INVALID_HERO_NAME");
+        on(InvalidCharacteristicException.class, 422, "INVALID_ABILITY_SCORE");
+
+        on(DomainException.class, 400, "INVALID_REQUEST");
+        on(InvalidHeroInputException.class, 400, "INVALID_REQUEST");
+        on(InvalidAttackRequestException.class, 400, "INVALID_REQUEST");
+        on(InvalidLobbyRequestException.class, 400, "INVALID_REQUEST");
+        on(InvalidHeroIdException.class, 400, "INVALID_REQUEST");
+        on(InvalidLoginInputException.class, 400, "INVALID_REQUEST");
+        on(InvalidPlayerDataException.class, 400, "INVALID_REQUEST");
+        on(JsonProcessingException.class, 400, "INVALID_REQUEST", "Le corps JSON est invalide.");
+        on(BadRequestException.class, 400, "INVALID_REQUEST", "Le corps JSON est invalide.");
+    }
+
+    private static void on(Class<? extends Exception> type, int status, String code) {
+        on(type, status, code, null);
+    }
+
+    private static void on(Class<? extends Exception> type, int status, String code, String fixedDescription) {
+        ERRORS.put(type, new ErrorMapping(status, code, fixedDescription));
+    }
 
     @Override
     public Response toResponse(Exception exception) {
-        if (exception instanceof NotAuthorizedException) {
-            return error(Response.Status.UNAUTHORIZED, "NOT_AUTHENTICATED", "Un joueur authentifié est requis.");
-        }
-        if (exception instanceof HeroAccessDeniedException) {
-            return error(Response.Status.FORBIDDEN, "FORBIDDEN", exception.getMessage());
-        }
-        if (exception instanceof EquipmentNotFoundException) {
-            return error(Response.Status.NOT_FOUND, "EQUIPMENT_NOT_FOUND", exception.getMessage());
-        }
-        if (exception instanceof ItemNotInInventoryException) {
-            return error(Response.Status.CONFLICT, "ITEM_NOT_IN_INVENTORY", exception.getMessage());
-        }
-        if (exception instanceof HeroOutOfCombatException) {
-            return error(Response.Status.CONFLICT, "HERO_OUT_OF_COMBAT", exception.getMessage());
-        }
-        if (exception instanceof ItemNotUsableException) {
-            return error(UNPROCESSABLE_ENTITY, "ITEM_NOT_USABLE", exception.getMessage());
-        }
-        if (exception instanceof EquipmentNotAllowedException) {
-            return error(UNPROCESSABLE_ENTITY, "EQUIPMENT_NOT_ALLOWED", exception.getMessage());
-        }
-        if (exception instanceof AuthenticationRequiredException) {
-            return error(Response.Status.UNAUTHORIZED, "NOT_AUTHENTICATED", exception.getMessage());
-        }
-        if (exception instanceof GameNotFoundException) {
-            return error(Response.Status.NOT_FOUND, "GAME_NOT_FOUND", exception.getMessage());
-        }
-        if (exception instanceof GameAccessDeniedException) {
-            return error(Response.Status.FORBIDDEN, "FORBIDDEN", exception.getMessage());
-        }
-        if (exception instanceof PlayerAlreadyInOpenLobbyException) {
-            return error(Response.Status.CONFLICT, "ALREADY_IN_LOBBY", exception.getMessage());
-        }
-        if (exception instanceof LobbyNotFoundException) {
-            return error(Response.Status.NOT_FOUND, "LOBBY_NOT_FOUND", exception.getMessage());
-        }
-        if (exception instanceof LobbyFullException) {
-            return error(Response.Status.CONFLICT, "LOBBY_FULL", exception.getMessage());
-        }
-        if (exception instanceof AlreadyMemberException) {
-            return error(Response.Status.CONFLICT, "ALREADY_MEMBER", exception.getMessage());
-        }
-        if (exception instanceof PlayerNotInLobbyException) {
-            return error(Response.Status.NOT_FOUND, "PLAYER_NOT_IN_LOBBY", exception.getMessage());
-        }
-        if (exception instanceof ForbiddenActionException) {
-            return error(Response.Status.FORBIDDEN, "FORBIDDEN", exception.getMessage());
-        }
-        if (exception instanceof UnknownHeroException) {
-            return error(Response.Status.NOT_FOUND, "HERO_NOT_FOUND", exception.getMessage());
-        }
-        if (exception instanceof HeroInGameException) {
-            return error(Response.Status.CONFLICT, "HERO_IN_GAME", exception.getMessage());
-        }
-        if (exception instanceof NotHostException) {
-            return error(Response.Status.FORBIDDEN, "NOT_HOST", exception.getMessage());
-        }
-        if (exception instanceof NotEnoughPlayersException) {
-            return error(Response.Status.CONFLICT, "NOT_ENOUGH_PLAYERS", exception.getMessage());
-        }
-        if (exception instanceof PlayersNotReadyException) {
-            return error(Response.Status.CONFLICT, "PLAYERS_NOT_READY", exception.getMessage());
-        }
-        if (exception instanceof GameAlreadyStartedException) {
-            return error(Response.Status.CONFLICT, "GAME_ALREADY_STARTED", exception.getMessage());
-        }
-        if (exception instanceof PseudonymAlreadyTakenException) {
-            return error(Response.Status.CONFLICT, "PSEUDONYM_TAKEN", exception.getMessage());
-        }
-        if (exception instanceof EmailAlreadyTakenException) {
-            return error(Response.Status.CONFLICT, "EMAIL_TAKEN", exception.getMessage());
-        }
-        if (exception instanceof ProfileAccessForbiddenException) {
-            return error(Response.Status.FORBIDDEN, "FORBIDDEN", exception.getMessage());
-        }
-        if (exception instanceof PlayerNotFoundException) {
-            return error(Response.Status.NOT_FOUND, "PLAYER_NOT_FOUND", exception.getMessage());
-        }
-        if (exception instanceof InvalidCredentialsException) {
-            return error(Response.Status.UNAUTHORIZED, "INVALID_CREDENTIALS", exception.getMessage());
-        }
-        if (exception instanceof InvalidLoginInputException) {
-            return error(Response.Status.BAD_REQUEST, "INVALID_REQUEST", exception.getMessage());
-        }
-        if (exception instanceof PasswordTooShortException) {
-            return error(UNPROCESSABLE_ENTITY, "PASSWORD_TOO_SHORT", exception.getMessage());
-        }
-        if (exception instanceof InvalidPlayerDataException) {
-            return error(Response.Status.BAD_REQUEST, "INVALID_REQUEST", exception.getMessage());
-        }
-        if (exception instanceof HeroAlreadyExistsException) {
-            return error(Response.Status.CONFLICT, "HERO_ALREADY_EXISTS", exception.getMessage());
-        }
-        if (exception instanceof HeroNotFoundException || exception instanceof AttackHeroUseCase.HeroNotFoundException) {
-            return error(Response.Status.NOT_FOUND, "HERO_NOT_FOUND", exception.getMessage());
-        }
-        if (exception instanceof AttackHeroUseCase.TargetNotFoundException) {
-            return error(Response.Status.NOT_FOUND, "TARGET_NOT_FOUND", exception.getMessage());
-        }
         if (exception instanceof InvalidAttackException attackException) {
             return attackError(attackException);
         }
-        if (exception instanceof HeroInventoryFullException || exception instanceof InventoryFullException) {
-            return error(Response.Status.CONFLICT, "INVENTORY_FULL", "L'inventaire du héros est plein.");
-        }
-        if (exception instanceof DomainException
-                || exception instanceof InvalidHeroInputException
-                || exception instanceof InvalidAttackRequestException
-                || exception instanceof InvalidHeroIdException) {
-            return error(Response.Status.BAD_REQUEST, "INVALID_REQUEST", exception.getMessage());
-        }
-        if (exception instanceof JsonProcessingException || exception instanceof BadRequestException) {
-            return error(Response.Status.BAD_REQUEST, "INVALID_REQUEST", "Le corps JSON est invalide.");
+        for (Map.Entry<Class<? extends Exception>, ErrorMapping> entry : ERRORS.entrySet()) {
+            if (entry.getKey().isInstance(exception)) {
+                ErrorMapping mapping = entry.getValue();
+                String description = mapping.fixedDescription() != null
+                        ? mapping.fixedDescription()
+                        : exception.getMessage();
+                return error(mapping.status(), mapping.code(), description);
+            }
         }
         if (exception instanceof WebApplicationException httpException) {
             Response response = httpException.getResponse();
             return Response.fromResponse(response)
                     .type(MediaType.APPLICATION_JSON_TYPE)
-                    .entity(body(response.getStatus(), "HTTP_ERROR", response.getStatusInfo().getReasonPhrase()))
+                    .entity(new ApiErrorResponse("HTTP_ERROR", response.getStatusInfo().getReasonPhrase()))
                     .build();
         }
 
         LOGGER.log(Level.SEVERE, "Erreur inattendue pendant le traitement de la requête.", exception);
-        return error(Response.Status.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Une erreur interne est survenue.");
+        return error(500, "INTERNAL_ERROR", "Une erreur interne est survenue.");
     }
 
     private Response attackError(InvalidAttackException exception) {
         String message = exception.getMessage();
         return switch (exception.getReason()) {
-            case SAME_HERO -> error(UNPROCESSABLE_ENTITY, "INVALID_TARGET", message);
-            case HERO_NOT_IN_GAME -> error(Response.Status.CONFLICT, "HERO_NOT_IN_GAME", message);
-            case DIFFERENT_GAMES -> error(Response.Status.CONFLICT, "TARGET_NOT_IN_SAME_GAME", message);
-            case AMBIGUOUS_GAME -> error(Response.Status.CONFLICT, "AMBIGUOUS_GAME", message);
-            case ATTACKER_NOT_OWNED -> error(Response.Status.FORBIDDEN, "FORBIDDEN", message);
-            case ATTACKER_ELIMINATED -> error(Response.Status.CONFLICT, "HERO_OUT_OF_COMBAT", message);
-            case TARGET_ELIMINATED -> error(Response.Status.CONFLICT, "TARGET_OUT_OF_COMBAT", message);
-            case UNKNOWN_WEAPON -> error(UNPROCESSABLE_ENTITY, "EQUIPMENT_NOT_ALLOWED", message);
+            case SAME_HERO -> error(422, "INVALID_TARGET", message);
+            case HERO_NOT_IN_GAME -> error(409, "HERO_NOT_IN_GAME", message);
+            case DIFFERENT_GAMES -> error(409, "TARGET_NOT_IN_SAME_GAME", message);
+            case AMBIGUOUS_GAME -> error(409, "AMBIGUOUS_GAME", message);
+            case ATTACKER_NOT_OWNED -> error(403, "FORBIDDEN", message);
+            case ATTACKER_ELIMINATED -> error(409, "HERO_OUT_OF_COMBAT", message);
+            case TARGET_ELIMINATED -> error(409, "TARGET_OUT_OF_COMBAT", message);
+            case UNKNOWN_WEAPON -> error(422, "EQUIPMENT_NOT_ALLOWED", message);
         };
     }
 
-    private Response error(Response.StatusType status, String code, String message) {
+    private Response error(int status, String code, String description) {
         return Response.status(status)
                 .type(MediaType.APPLICATION_JSON_TYPE)
-                .entity(body(status.getStatusCode(), code, message))
+                .entity(new ApiErrorResponse(code, description))
                 .build();
-    }
-
-    private ApiErrorResponse body(int status, String code, String message) {
-        return new ApiErrorResponse(Instant.now(), status, code, message, uriInfo.getRequestUri().getRawPath());
     }
 }

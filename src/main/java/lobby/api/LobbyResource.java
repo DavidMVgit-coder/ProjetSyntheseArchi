@@ -2,7 +2,6 @@ package lobby.api;
 
 import api.security.AuthenticatedPlayer;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -105,7 +104,7 @@ public class LobbyResource {
             @Context SecurityContext securityContext) {
         UUID authenticatedPlayerId = AuthenticatedPlayer.idFrom(securityContext);
         if (request == null || request.heroId() == null) {
-            throw new BadRequestException("Le champ heroId est obligatoire.");
+            throw new InvalidLobbyRequestException("Le champ heroId est obligatoire.");
         }
 
         return LobbyResponse.from(

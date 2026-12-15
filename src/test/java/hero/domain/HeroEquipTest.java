@@ -17,8 +17,8 @@ class HeroEquipTest {
     private static final Equipment LONGSWORD = new Equipment("longsword", "Épée longue", EquipmentType.WEAPON);
     private static final Equipment DAGGER = new Equipment("dagger", "Dague", EquipmentType.WEAPON);
     private static final Equipment AXE = new Equipment("axe", "Hache", EquipmentType.WEAPON);
-    private static final Equipment LEATHER = new Equipment("leather-armor", "Armure de cuir", EquipmentType.ARMOR);
-    private static final Equipment CHAIN_MAIL = new Equipment("chain-mail", "Armure de mailles", EquipmentType.ARMOR);
+    private static final Equipment LEATHER = Equipment.armor("leather-armor", "Armure de cuir", ArmorCategory.LIGHT, 11, Characteristic.DEXTERITY);
+    private static final Equipment CHAIN_MAIL = Equipment.armor("chain-mail", "Armure de mailles", ArmorCategory.HEAVY, 16, null);
     private static final Equipment POTION = new Equipment("healing-potion", "Potion de soin", EquipmentType.POTION);
 
     @Test

@@ -16,11 +16,6 @@ import hero.domain.Species;
 import hero.infrastructure.GameModuleCombatStatus;
 import hero.infrastructure.InMemoryEquipmentCatalog;
 import hero.infrastructure.InMemoryHeroRepository;
-import jakarta.annotation.Priority;
-import jakarta.ws.rs.Priorities;
-import jakarta.ws.rs.container.ContainerRequestContext;
-import jakarta.ws.rs.container.ContainerRequestFilter;
-import jakarta.ws.rs.core.SecurityContext;
 import lobby.infrastructure.InMemoryActiveGames;
 import lobby.infrastructure.InMemoryHeroCatalog;
 import lobby.infrastructure.InMemoryLobbyRepository;
@@ -37,7 +32,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.security.Principal;
 import java.time.Duration;
 import java.util.Deque;
 import java.util.EnumMap;
@@ -45,6 +39,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentLinkedDeque;
 
+import static api.ApiAssertions.assertError;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -107,7 +102,29 @@ class HeroAttackApiHttpTest {
                 .header("Authorization", "Bearer " + targetPlayer)
                 .timeout(Duration.ofSeconds(5)).GET().build(), HttpResponse.BodyHandlers.ofString());
         assertEquals(200, profile.statusCode(), profile.body());
-        assertEquals(12, JSON.readTree(profile.body()).path("currentHitPoints").asInt());
+        assertEquals(12, JSON.readTree(profile.body()).path("hitPoints").path("current").asInt());
+    }
+
+    @Test
+    void aPotionDrunkDuringTheGameHealsTheHitPointsOfTheGame() throws Exception {
+        target.addToInventory("healing-potion");
+        rolls.addAll(List.of(new DieRoll(20, 8), new DieRoll(4, 4), new DieRoll(4, 1), new DieRoll(4, 2)));
+        assertResult(attack(attacker, target, attackerPlayer), expectedAttack(8, 12, "HIT", 6, 6));
+
+        HttpResponse<String> response = client.send(
+                HttpRequest.newBuilder(baseUri.resolve("heroes/" + target.getHeroId() + "/item-uses"))
+                        .timeout(Duration.ofSeconds(5))
+                        .header("Authorization", "Bearer " + targetPlayer)
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString("{\"equipmentId\":\"healing-potion\"}"))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+
+        assertEquals(200, response.statusCode(), response.body());
+        assertEquals(JSON.readTree("{\"equipmentId\":\"healing-potion\",\"healed\":5,"
+                + "\"hitPoints\":{\"current\":11,\"max\":12}}"), JSON.readTree(response.body()));
+        assertEquals(11, hitPointsInGame(target));
+        assertTrue(target.getInventory().isEmpty());
     }
 
     @Test
@@ -357,47 +374,6 @@ class HeroAttackApiHttpTest {
         assertEquals(expected, JSON.readTree(response.body()));
     }
 
-    private static void assertError(HttpResponse<String> response, int status, String code) throws Exception {
-        assertEquals(status, response.statusCode(), response.body());
-        JsonNode error = JSON.readTree(response.body());
-        assertEquals(code, error.path("code").asText());
-        assertEquals(response.uri().getPath(), error.path("path").asText());
-    }
-
     private record DieRoll(int sides, int value) {
-    }
-
-    @Priority(Priorities.AUTHENTICATION)
-    private static final class TestAuthenticationFilter implements ContainerRequestFilter {
-
-        @Override
-        public void filter(ContainerRequestContext requestContext) {
-            String authorization = requestContext.getHeaderString("Authorization");
-            if (authorization == null || !authorization.startsWith("Bearer ")) {
-                return;
-            }
-            String playerId = authorization.substring("Bearer ".length());
-            requestContext.setSecurityContext(new SecurityContext() {
-                @Override
-                public Principal getUserPrincipal() {
-                    return () -> playerId;
-                }
-
-                @Override
-                public boolean isUserInRole(String role) {
-                    return false;
-                }
-
-                @Override
-                public boolean isSecure() {
-                    return false;
-                }
-
-                @Override
-                public String getAuthenticationScheme() {
-                    return "TEST";
-                }
-            });
-        }
     }
 }

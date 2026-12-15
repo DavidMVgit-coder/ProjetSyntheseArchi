@@ -1,8 +1,10 @@
 package hero.application.useItem;
 
+import hero.application.EquipmentNotFoundException;
 import hero.application.HeroAccessDeniedException;
-import hero.application.equipHero.EquipmentNotFoundException;
-import hero.application.getHero.HeroNotFoundException;
+import hero.application.HeroNotFoundException;
+import hero.application.HeroOutOfCombatException;
+import hero.application.port.OngoingGameHealing;
 import hero.domain.Characteristic;
 import hero.domain.Hero;
 import hero.domain.HeroClass;
@@ -16,10 +18,12 @@ import hero.infrastructure.InMemoryHeroRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -32,14 +36,15 @@ class UseItemUseCaseTest {
     private final UUID bram = UUID.randomUUID();
     private final Set<UUID> eliminatedHeroes = new HashSet<>();
 
+    private final InMemoryHeroRepository heroRepository = new InMemoryHeroRepository();
+
     private UseItemUseCase useCase;
     private Hero thorin;
 
     @BeforeEach
     void setUp() {
-        InMemoryHeroRepository heroRepository = new InMemoryHeroRepository();
         useCase = new UseItemUseCase(heroRepository, new InMemoryEquipmentCatalog(),
-                eliminatedHeroes::contains, sides -> 2);
+                eliminatedHeroes::contains, (heroId, healing) -> Optional.empty(), sides -> 2);
 
         thorin = HeroFactory.createHeroLevel1(aria, new HeroName("Thorin"), Species.HUMAN, HeroClass.WARRIOR, values());
         thorin.addToInventory("healing-potion");
@@ -53,6 +58,23 @@ class UseItemUseCaseTest {
         UseItemOutput output = useCase.execute(thorin.getHeroId(), "healing-potion", aria);
 
         assertEquals(new UseItemOutput("healing-potion", 6, 10, 12), output);
+        assertEquals(List.of("dagger"), thorin.getInventory());
+    }
+
+    @Test
+    void inAnOngoingGameThePotionHealsTheHitPointsOfTheGame() {
+        List<Integer> healingSentToTheGame = new ArrayList<>();
+        UseItemUseCase inGame = new UseItemUseCase(heroRepository, new InMemoryEquipmentCatalog(),
+                eliminatedHeroes::contains, (heroId, healing) -> {
+                    healingSentToTheGame.add(healing);
+                    return Optional.of(new OngoingGameHealing.Result(3, 15, 15));
+                }, sides -> 2);
+
+        UseItemOutput output = inGame.execute(thorin.getHeroId(), "healing-potion", aria);
+
+        assertEquals(List.of(6), healingSentToTheGame);
+        assertEquals(new UseItemOutput("healing-potion", 3, 15, 15), output);
+        assertEquals(4, thorin.getHealthPoints().getCurrent());
         assertEquals(List.of("dagger"), thorin.getInventory());
     }
 

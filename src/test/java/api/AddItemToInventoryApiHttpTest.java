@@ -18,8 +18,11 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
+import static api.ApiAssertions.assertError;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -66,13 +69,13 @@ class AddItemToInventoryApiHttpTest {
         JsonNode updated = add("dagger");
 
         assertEquals(initialHero.get("id"), updated.get("id"));
-        assertEquals(JSON.createArrayNode().add("bow").add("leather-armor").add("dagger"), updated.get("inventory"));
-        assertEquals("bow", updated.get("weaponId").asText());
-        assertEquals("leather-armor", updated.get("armorId").asText());
+        assertEquals(List.of("bow", "leather-armor", "dagger"), ids(updated.get("inventory")));
+        assertEquals("bow", updated.get("weapon").get("id").asText());
+        assertEquals("leather-armor", updated.get("armor").get("id").asText());
         assertEquals(updated, getHero());
 
         JsonNode equipped = assertJson(send("PUT", heroPath + "/weapon", equipment("dagger"), ownerToken), 200);
-        assertEquals("dagger", equipped.get("weaponId").asText());
+        assertEquals("dagger", equipped.get("weapon").get("id").asText());
         assertEquals(updated.get("inventory"), equipped.get("inventory"));
     }
 
@@ -81,19 +84,19 @@ class AddItemToInventoryApiHttpTest {
         add("dagger");
         JsonNode updated = add("dagger");
 
-        assertEquals(JSON.createArrayNode().add("bow").add("leather-armor").add("dagger").add("dagger"),
-                updated.get("inventory"));
+        assertEquals(List.of("bow", "leather-armor", "dagger", "dagger"), ids(updated.get("inventory")));
+        assertEquals("Dague", updated.get("inventory").get(3).get("name").asText());
         assertEquals(updated, getHero());
     }
 
     @Test
     void aRangerCanOwnAnAxeButCannotEquipIt() throws Exception {
         JsonNode updated = add("axe");
-        assertEquals("axe", updated.get("inventory").get(2).asText());
+        assertEquals("axe", updated.get("inventory").get(2).get("id").asText());
 
         assertError(send("PUT", heroPath + "/weapon", equipment("axe"), ownerToken), 422, "EQUIPMENT_NOT_ALLOWED");
 
-        assertEquals("bow", updated.get("weaponId").asText());
+        assertEquals("bow", updated.get("weapon").get("id").asText());
         assertEquals(updated, getHero());
     }
 
@@ -102,13 +105,13 @@ class AddItemToInventoryApiHttpTest {
         UUID heroId = UUID.fromString(initialHero.get("id").asText());
         heroes.fetchById(heroId).orElseThrow().takeDamage(3);
         JsonNode updated = add("healing-potion");
-        assertEquals("healing-potion", updated.get("inventory").get(2).asText());
+        assertEquals("healing-potion", updated.get("inventory").get(2).get("id").asText());
 
         JsonNode result = assertJson(send("POST", heroPath + "/item-uses", equipment("healing-potion"), ownerToken), 200);
 
         assertEquals("healing-potion", result.get("equipmentId").asText());
         assertEquals(3, result.get("healed").asInt());
-        assertEquals(initialHero.get("maxHitPoints"), result.get("hitPoints").get("current"));
+        assertEquals(initialHero.get("hitPoints").get("max"), result.get("hitPoints").get("current"));
         assertEquals(initialHero, getHero());
     }
 
@@ -195,7 +198,9 @@ class AddItemToInventoryApiHttpTest {
         return JSON.readTree(response.body());
     }
 
-    private void assertError(HttpResponse<String> response, int status, String code) throws Exception {
-        assertEquals(code, assertJson(response, status).get("code").asText());
+    private static List<String> ids(JsonNode items) {
+        List<String> ids = new ArrayList<>();
+        items.forEach(item -> ids.add(item.path("id").asText()));
+        return ids;
     }
 }

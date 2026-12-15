@@ -27,7 +27,7 @@ class HeroUseItemTest {
         warrior.addToInventory("healing-potion");
         warrior.takeDamage(10);
 
-        int healed = warrior.useItem(POTION, dice(1, 3));
+        int healed = drink(warrior, POTION, dice(1, 3));
 
         assertEquals(6, healed);
         assertEquals(8, warrior.getHealthPoints().getCurrent());
@@ -40,7 +40,7 @@ class HeroUseItemTest {
         warrior.takeDamage(11);
         List<Integer> rolledSides = new ArrayList<>();
 
-        warrior.useItem(POTION, sides -> {
+        drink(warrior, POTION, sides -> {
             rolledSides.add(sides);
             return 1;
         });
@@ -57,8 +57,8 @@ class HeroUseItemTest {
         highRoll.addToInventory("healing-potion");
         highRoll.takeDamage(11);
 
-        assertEquals(4, lowRoll.useItem(POTION, dice(1, 1)));
-        assertEquals(10, highRoll.useItem(POTION, dice(4, 4)));
+        assertEquals(4, drink(lowRoll, POTION, dice(1, 1)));
+        assertEquals(10, drink(highRoll, POTION, dice(4, 4)));
     }
 
     @Test
@@ -67,7 +67,7 @@ class HeroUseItemTest {
         warrior.addToInventory("healing-potion");
         warrior.takeDamage(3);
 
-        int healed = warrior.useItem(POTION, dice(4, 4));
+        int healed = drink(warrior, POTION, dice(4, 4));
 
         assertEquals(3, healed);
         assertEquals(warrior.getHealthPoints().getMaximum(), warrior.getHealthPoints().getCurrent());
@@ -78,7 +78,7 @@ class HeroUseItemTest {
         Hero warrior = warrior();
         warrior.addToInventory("healing-potion");
 
-        int healed = warrior.useItem(POTION, dice(2, 2));
+        int healed = drink(warrior, POTION, dice(2, 2));
 
         assertEquals(0, healed);
         assertEquals(List.of(), warrior.getInventory());
@@ -91,7 +91,7 @@ class HeroUseItemTest {
         warrior.addToInventory("dagger");
         warrior.addToInventory("healing-potion");
 
-        warrior.useItem(POTION, dice(2, 2));
+        drink(warrior, POTION, dice(2, 2));
 
         assertEquals(List.of("dagger", "healing-potion"), warrior.getInventory());
     }
@@ -105,7 +105,7 @@ class HeroUseItemTest {
 
         IntStream.range(0, 200).parallel().forEach(i -> {
             try {
-                warrior.useItem(POTION, sides -> 1);
+                drink(warrior, POTION, sides -> 1);
                 drunk.incrementAndGet();
             } catch (ItemNotInInventoryException alreadyDrunk) {
                 // une autre requête a déjà bu la potion
@@ -121,7 +121,7 @@ class HeroUseItemTest {
         Hero warrior = warrior();
         warrior.takeDamage(5);
 
-        assertThrows(ItemNotInInventoryException.class, () -> warrior.useItem(POTION, dice(2, 2)));
+        assertThrows(ItemNotInInventoryException.class, () -> drink(warrior, POTION, dice(2, 2)));
         assertEquals(7, warrior.getHealthPoints().getCurrent());
     }
 
@@ -130,7 +130,7 @@ class HeroUseItemTest {
         Hero warrior = warrior();
         warrior.addToInventory("dagger");
 
-        assertThrows(ItemNotUsableException.class, () -> warrior.useItem(DAGGER, dice(2, 2)));
+        assertThrows(ItemNotUsableException.class, () -> drink(warrior, DAGGER, dice(2, 2)));
         assertEquals(List.of("dagger"), warrior.getInventory());
     }
 
@@ -139,7 +139,7 @@ class HeroUseItemTest {
         Hero warrior = warrior();
         warrior.addToInventory("leather-armor");
 
-        assertThrows(ItemNotUsableException.class, () -> warrior.useItem(LEATHER, dice(2, 2)));
+        assertThrows(ItemNotUsableException.class, () -> drink(warrior, LEATHER, dice(2, 2)));
         assertEquals(List.of("leather-armor"), warrior.getInventory());
     }
 
@@ -148,7 +148,7 @@ class HeroUseItemTest {
         Hero warrior = warrior();
         warrior.addToInventory("healing-potion");
 
-        assertThrows(IllegalStateException.class, () -> warrior.useItem(POTION, dice(5, 1)));
+        assertThrows(IllegalStateException.class, () -> drink(warrior, POTION, dice(5, 1)));
         assertEquals(List.of("healing-potion"), warrior.getInventory());
     }
 
@@ -163,5 +163,9 @@ class HeroUseItemTest {
             values.put(characteristic, 10);
         }
         return HeroFactory.createHeroLevel1(new HeroName("Thorin"), Species.HUMAN, HeroClass.WARRIOR, values);
+    }
+
+    private static int drink(Hero hero, Equipment item, Dice dice) {
+        return hero.heal(hero.drinkPotion(item, dice));
     }
 }

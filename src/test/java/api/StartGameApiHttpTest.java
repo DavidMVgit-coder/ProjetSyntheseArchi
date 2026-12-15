@@ -2,11 +2,6 @@ package api;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.annotation.Priority;
-import jakarta.ws.rs.Priorities;
-import jakarta.ws.rs.container.ContainerRequestContext;
-import jakarta.ws.rs.container.ContainerRequestFilter;
-import jakarta.ws.rs.core.SecurityContext;
 import lobby.application.port.HeroSummary;
 import lobby.infrastructure.InMemoryActiveGames;
 import lobby.infrastructure.InMemoryHeroCatalog;
@@ -20,10 +15,10 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.security.Principal;
 import java.util.Map;
 import java.util.UUID;
 
+import static api.ApiAssertions.assertError;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -42,7 +37,8 @@ class StartGameApiHttpTest {
     void startApi() {
         heroCatalog = new InMemoryHeroCatalog();
         ApiConfiguration configuration = new ApiConfiguration(heroCatalog, new InMemoryActiveGames());
-        configuration.register(new TestAuthenticationFilter());
+        configuration.register(new TestAuthenticationFilter(
+                Map.of("alice", ALICE.toString(), "bob", BOB.toString(), "carol", UUID.randomUUID().toString())::get));
         server = GrizzlyHttpServerFactory.createHttpServer(URI.create("http://127.0.0.1:0/"), configuration);
         int port = server.getListeners().iterator().next().getPort();
         baseUrl = "http://127.0.0.1:" + port;
@@ -200,51 +196,7 @@ class StartGameApiHttpTest {
         assertEquals(hero.path("name").asText(), inGame.path("name").asText());
         assertEquals(player.toString(), inGame.path("playerId").asText());
         assertEquals(hero.path("level").asInt(), inGame.path("level").asInt());
-        assertEquals(hero.path("maxHitPoints").asInt(), inGame.path("hitPoints").path("max").asInt());
-        assertEquals(hero.path("maxHitPoints").asInt(), inGame.path("hitPoints").path("current").asInt());
-    }
-
-    private void assertError(HttpResponse<String> response, int status, String code) throws Exception {
-        assertEquals(status, response.statusCode(), response.body());
-        assertEquals(code, JSON.readTree(response.body()).path("code").asText());
-    }
-
-    @Priority(Priorities.AUTHENTICATION)
-    private static final class TestAuthenticationFilter implements ContainerRequestFilter {
-
-        private static final Map<String, String> IDENTITIES = Map.of(
-                "Bearer alice", ALICE.toString(),
-                "Bearer bob", BOB.toString(),
-                "Bearer carol", UUID.randomUUID().toString());
-
-        @Override
-        public void filter(ContainerRequestContext requestContext) {
-            String authorization = requestContext.getHeaderString("Authorization");
-            String playerId = authorization == null ? null : IDENTITIES.get(authorization);
-            if (playerId == null) {
-                return;
-            }
-            requestContext.setSecurityContext(new SecurityContext() {
-                @Override
-                public Principal getUserPrincipal() {
-                    return () -> playerId;
-                }
-
-                @Override
-                public boolean isUserInRole(String role) {
-                    return false;
-                }
-
-                @Override
-                public boolean isSecure() {
-                    return false;
-                }
-
-                @Override
-                public String getAuthenticationScheme() {
-                    return "TEST";
-                }
-            });
-        }
+        assertEquals(hero.path("hitPoints").path("max").asInt(), inGame.path("hitPoints").path("max").asInt());
+        assertEquals(hero.path("hitPoints").path("max").asInt(), inGame.path("hitPoints").path("current").asInt());
     }
 }

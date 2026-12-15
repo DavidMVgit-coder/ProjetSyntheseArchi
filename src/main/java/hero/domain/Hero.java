@@ -24,14 +24,13 @@ public class Hero {
     private final HeroClass heroClass;
     private final CharacteristicSet characteristics;
     private HealthPoints healthPoints;
-    private ManaPoints manaPoints;
     private Progression progression;
     private final List<String> inventory = new ArrayList<>();
     private String weaponId;
-    private String armorId;
+    private Equipment armor;
 
     public Hero(UUID ownerId, HeroName name, Species species, HeroClass heroClass, CharacteristicSet characteristics,
-                HealthPoints healthPoints, ManaPoints manaPoints, Progression progression)
+                HealthPoints healthPoints, Progression progression)
     {
         this.heroId = UUID.randomUUID();
         this.ownerId = ownerId;
@@ -40,7 +39,6 @@ public class Hero {
         this.heroClass = Objects.requireNonNull(heroClass);
         this.characteristics = Objects.requireNonNull(characteristics);
         this.healthPoints = Objects.requireNonNull(healthPoints);
-        this.manaPoints = Objects.requireNonNull(manaPoints);
         this.progression = Objects.requireNonNull(progression);
     }
 
@@ -48,29 +46,14 @@ public class Hero {
         healthPoints = healthPoints.takeDamage(damage);
     }
 
-    public synchronized void heal(int amount) {
+    public synchronized int heal(int amount) {
+        int before = healthPoints.getCurrent();
         healthPoints = healthPoints.heal(amount);
+        return healthPoints.getCurrent() - before;
     }
 
     public synchronized boolean isUnconscious() {
         return healthPoints.isUnconscious();
-    }
-
-    public synchronized boolean canCastSpell(int manaCost) {
-        return manaPoints.canCast(manaCost);
-    }
-
-    public synchronized void consumeMana(int manaCost) {
-        manaPoints = manaPoints.consume(manaCost);
-    }
-
-    public synchronized void regenerateMana(int amount) {
-        manaPoints = manaPoints.regenerate(amount);
-    }
-
-    public synchronized void rest() {
-        healthPoints = healthPoints.restoreFully();
-        manaPoints = manaPoints.restoreFully();
     }
 
     public synchronized ExperienceGain rewardElimination() {
@@ -107,7 +90,7 @@ public class Hero {
         inventory.add(equipmentId);
     }
 
-    public synchronized int useItem(Equipment item, Dice dice) {
+    public synchronized int drinkPotion(Equipment item, Dice dice) {
         Objects.requireNonNull(item, "L'équipement est obligatoire.");
         Objects.requireNonNull(dice, "Les dés sont obligatoires.");
 
@@ -118,12 +101,11 @@ public class Hero {
             throw new ItemNotUsableException(item.id());
         }
 
-        int before = healthPoints.getCurrent();
-        healthPoints = healthPoints.heal(HealingPotion.rollHealing(dice));
+        int healing = HealingPotion.rollHealing(dice);
         inventory.remove(item.id());
-
-        return healthPoints.getCurrent() - before;
+        return healing;
     }
+
 
     public synchronized void equipWeapon(Equipment equipment) {
         checkCanEquip(equipment, EquipmentType.WEAPON);
@@ -132,7 +114,7 @@ public class Hero {
 
     public synchronized void equipArmor(Equipment equipment) {
         checkCanEquip(equipment, EquipmentType.ARMOR);
-        armorId = equipment.id();
+        armor = equipment;
     }
 
     public synchronized void unequipWeapon() {
@@ -140,7 +122,7 @@ public class Hero {
     }
 
     public synchronized void unequipArmor() {
-        armorId = null;
+        armor = null;
     }
 
     private synchronized void checkCanEquip(Equipment equipment, EquipmentType expectedType) {
@@ -162,14 +144,11 @@ public class Hero {
     }
 
     public synchronized int getArmorClass() {
-        int dexterityModifier = characteristics.getModifier(Characteristic.DEXTERITY);
-        if ("chain-mail".equals(armorId)) {
-            return 16;
+        if (armor == null) {
+            return 10 + characteristics.getModifier(Characteristic.DEXTERITY);
         }
-        if ("leather-armor".equals(armorId)) {
-            return 11 + dexterityModifier;
-        }
-        return 10 + dexterityModifier;
+        int abilityModifier = armor.ability() == null ? 0 : characteristics.getModifier(armor.ability());
+        return armor.baseArmorClass() + abilityModifier;
     }
 
     public synchronized List<String> getInventory() {
@@ -181,7 +160,7 @@ public class Hero {
     }
 
     public synchronized Optional<String> getArmorId() {
-        return Optional.ofNullable(armorId);
+        return Optional.ofNullable(armor).map(Equipment::id);
     }
 
     public Optional<UUID> getOwnerId() {
@@ -212,10 +191,6 @@ public class Hero {
         return healthPoints;
     }
 
-    public synchronized ManaPoints getManaPoints() {
-        return manaPoints;
-    }
-
     public synchronized Progression getProgression() {
         return progression;
     }
@@ -223,6 +198,6 @@ public class Hero {
     @Override
     public synchronized String toString() {
         return name + " (Niveau " + progression.getLevel() + " " + heroClass + " " + species + ") — "
-                + healthPoints + ", " + manaPoints;
+                + healthPoints;
     }
 }

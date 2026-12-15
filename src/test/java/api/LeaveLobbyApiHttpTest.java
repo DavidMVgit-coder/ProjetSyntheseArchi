@@ -1,12 +1,6 @@
 package api;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.annotation.Priority;
-import jakarta.ws.rs.Priorities;
-import jakarta.ws.rs.container.ContainerRequestContext;
-import jakarta.ws.rs.container.ContainerRequestFilter;
-import jakarta.ws.rs.core.SecurityContext;
 import org.glassfish.grizzly.http.server.HttpServer;
 import org.glassfish.jersey.grizzly2.httpserver.GrizzlyHttpServerFactory;
 import org.junit.jupiter.api.AfterEach;
@@ -17,10 +11,10 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.security.Principal;
 import java.util.Map;
 import java.util.UUID;
 
+import static api.ApiAssertions.assertError;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class LeaveLobbyApiHttpTest {
@@ -36,7 +30,8 @@ class LeaveLobbyApiHttpTest {
     @BeforeEach
     void startApi() {
         ApiConfiguration configuration = new ApiConfiguration();
-        configuration.register(new TestAuthenticationFilter());
+        configuration.register(new TestAuthenticationFilter(
+                Map.of("alice", ALICE.toString(), "bob", BOB.toString())::get));
         server = GrizzlyHttpServerFactory.createHttpServer(URI.create("http://127.0.0.1:0/"), configuration);
         int port = server.getListeners().iterator().next().getPort();
         baseUrl = "http://127.0.0.1:" + port;
@@ -116,49 +111,5 @@ class LeaveLobbyApiHttpTest {
             request.header("Authorization", "Bearer " + token);
         }
         return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
-    }
-
-    private void assertError(HttpResponse<String> response, int status, String code) throws Exception {
-        assertEquals(status, response.statusCode(), response.body());
-        JsonNode error = JSON.readTree(response.body());
-        assertEquals(code, error.path("code").asText());
-    }
-
-    @Priority(Priorities.AUTHENTICATION)
-    private static final class TestAuthenticationFilter implements ContainerRequestFilter {
-
-        private static final Map<String, String> IDENTITIES = Map.of(
-                "Bearer alice", ALICE.toString(),
-                "Bearer bob", BOB.toString());
-
-        @Override
-        public void filter(ContainerRequestContext requestContext) {
-            String authorization = requestContext.getHeaderString("Authorization");
-            String playerId = authorization == null ? null : IDENTITIES.get(authorization);
-            if (playerId == null) {
-                return;
-            }
-            requestContext.setSecurityContext(new SecurityContext() {
-                @Override
-                public Principal getUserPrincipal() {
-                    return () -> playerId;
-                }
-
-                @Override
-                public boolean isUserInRole(String role) {
-                    return false;
-                }
-
-                @Override
-                public boolean isSecure() {
-                    return false;
-                }
-
-                @Override
-                public String getAuthenticationScheme() {
-                    return "TEST";
-                }
-            });
-        }
     }
 }

@@ -19,6 +19,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.StreamSupport;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -96,9 +97,7 @@ class EquipmentApiHttpTest {
 
         assertEquals(404, response.statusCode(), response.body());
         JsonNode error = JSON.readTree(response.body());
-        assertEquals(404, error.path("status").asInt());
-        assertEquals("EQUIPMENT_NOT_FOUND", error.path("code").asText());
-        assertEquals(path, error.path("path").asText());
+        assertEquals("EQUIPMENT_NOT_FOUND", error.path("error").asText());
     }
 
     private void assertContains(JsonNode equipment, String expectedJson) throws Exception {
@@ -107,15 +106,31 @@ class EquipmentApiHttpTest {
                 "Équipement absent du catalogue : " + expectedJson);
     }
 
+    @Test
+    void theCatalogRequiresAnAuthenticatedPlayer() throws Exception {
+        HttpResponse<String> response = getEquipment(new ApiConfiguration(), EQUIPMENT_PATH, null);
+
+        assertEquals(401, response.statusCode(), response.body());
+        assertEquals("NOT_AUTHENTICATED", JSON.readTree(response.body()).path("error").asText());
+    }
+
     private HttpResponse<String> getEquipment(ResourceConfig configuration, String path) throws Exception {
+        return getEquipment(configuration, path, UUID.randomUUID().toString());
+    }
+
+    private HttpResponse<String> getEquipment(ResourceConfig configuration, String path, String playerId)
+            throws Exception {
+        configuration.register(new TestAuthenticationFilter());
         HttpServer server = GrizzlyHttpServerFactory.createHttpServer(URI.create("http://127.0.0.1:0/"), configuration);
         try (HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()) {
             int port = server.getListeners().iterator().next().getPort();
-            HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+            HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
                     .timeout(Duration.ofSeconds(5))
-                    .GET()
-                    .build();
-            return client.send(request, HttpResponse.BodyHandlers.ofString());
+                    .GET();
+            if (playerId != null) {
+                request.header("Authorization", "Bearer " + playerId);
+            }
+            return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
         } finally {
             server.shutdownNow();
         }

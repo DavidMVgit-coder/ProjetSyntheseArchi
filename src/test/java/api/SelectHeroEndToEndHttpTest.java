@@ -65,7 +65,7 @@ class SelectHeroEndToEndHttpTest {
         HttpResponse<String> response = selectHero(lobbyId, bram, ariaHero);
 
         assertEquals(403, response.statusCode(), response.body());
-        assertEquals("FORBIDDEN", JSON.readTree(response.body()).path("code").asText());
+        assertEquals("FORBIDDEN", JSON.readTree(response.body()).path("error").asText());
     }
 
     private Session signUpAndLogIn(String pseudonym, String email) throws Exception {

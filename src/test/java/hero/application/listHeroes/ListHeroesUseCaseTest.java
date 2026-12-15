@@ -1,5 +1,6 @@
 package hero.application.listHeroes;
 
+import hero.infrastructure.InMemoryEquipmentCatalog;
 import hero.application.HeroOutput;
 import hero.domain.Characteristic;
 import hero.domain.Hero;
@@ -27,7 +28,7 @@ class ListHeroesUseCaseTest {
     @BeforeEach
     void setUp() {
         repository = new InMemoryHeroRepository();
-        useCase = new ListHeroesUseCase(repository);
+        useCase = new ListHeroesUseCase(repository, new InMemoryEquipmentCatalog());
     }
 
     @Test
@@ -37,7 +38,7 @@ class ListHeroesUseCaseTest {
 
         Hero hero1 = HeroFactory.createHeroLevel1(playerA, new HeroName("Aragorn"), Species.HUMAN, HeroClass.WARRIOR, baseStats());
         Hero hero2 = HeroFactory.createHeroLevel1(playerA, new HeroName("Nat"), Species.ELF, HeroClass.RANGER, baseStats());
-        Hero hero3 = HeroFactory.createHeroLevel1(playerB, new HeroName("Steven"), Species.HUMAN, HeroClass.MAGE, baseStats());
+        Hero hero3 = HeroFactory.createHeroLevel1(playerB, new HeroName("Steven"), Species.HUMAN, HeroClass.RANGER, baseStats());
 
         repository.create(hero1);
         repository.create(hero2);

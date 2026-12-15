@@ -2,30 +2,29 @@ package hero.domain;
 
 public enum HeroClass {
 
-    WARRIOR(12, 0, Characteristic.STRENGTH),
-    RANGER(10, 0, Characteristic.DEXTERITY),
-    MAGE(6, 10, Characteristic.INTELLIGENCE),
-    CLERIC(10, 8, Characteristic.WISDOM);
+    WARRIOR(12, "longsword", "chain-mail"),
+    RANGER(10, "bow", "leather-armor");
 
     private final int baseHp;
-    private final int maxManaLevel1;
-    private final Characteristic dominantAttribute;
+    private final String startingWeaponId;
+    private final String startingArmorId;
 
-    HeroClass(int baseHp, int maxManaLevel1, Characteristic dominantAttribute) {
+    HeroClass(int baseHp, String startingWeaponId, String startingArmorId) {
         this.baseHp = baseHp;
-        this.maxManaLevel1 = maxManaLevel1;
-        this.dominantAttribute = dominantAttribute;
+        this.startingWeaponId = startingWeaponId;
+        this.startingArmorId = startingArmorId;
+    }
+
+    public String getStartingWeaponId() {
+        return startingWeaponId;
+    }
+
+    public String getStartingArmorId() {
+        return startingArmorId;
     }
 
     public int getBaseHp() {
         return baseHp;
     }
 
-    public int getMaxManaLevel1() {
-        return maxManaLevel1;
-    }
-
-    public Characteristic getDominantAttribute() {
-        return dominantAttribute;
-    }
 }

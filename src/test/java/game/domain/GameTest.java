@@ -122,6 +122,41 @@ class GameTest {
     }
 
     @Test
+    void healingRaisesTheHitPointsInTheGameWithoutExceedingTheMaximum() {
+        List<Participant> participants = participants(2);
+        Game game = new Game(ID, LOBBY, participants);
+        UUID hero = participants.get(1).getHeroId();
+        game.damage(hero, 6);
+
+        assertEquals(4, game.heal(hero, 4));
+        assertEquals(9, hitPointsOf(game, participants.get(1)));
+        assertEquals(2, game.heal(hero, 10));
+        assertEquals(11, hitPointsOf(game, participants.get(1)));
+    }
+
+    @Test
+    void anEliminatedHeroCannotBeHealedWhileTheGameGoesOn() {
+        List<Participant> participants = participants(3);
+        Game game = new Game(ID, LOBBY, participants);
+        UUID eliminated = participants.get(0).getHeroId();
+        game.damage(eliminated, 99);
+
+        assertThrows(InvalidGameException.class, () -> game.heal(eliminated, 5));
+        assertEquals(0, hitPointsOf(game, participants.get(0)));
+    }
+
+    @Test
+    void healingMustTargetAParticipantOfAGameInProgress() {
+        List<Participant> participants = participants(2);
+        Game game = new Game(ID, LOBBY, participants);
+
+        assertThrows(InvalidGameException.class, () -> game.heal(UUID.randomUUID(), 5));
+        assertThrows(IllegalArgumentException.class, () -> game.heal(participants.get(0).getHeroId(), -1));
+        game.damage(participants.get(1).getHeroId(), 99);
+        assertThrows(InvalidGameException.class, () -> game.heal(participants.get(0).getHeroId(), 5));
+    }
+
+    @Test
     void hitPointsNeverGoBelowZeroAndAHeroAtZeroIsEliminated() {
         List<Participant> participants = participants(3);
         Game game = new Game(ID, LOBBY, participants);

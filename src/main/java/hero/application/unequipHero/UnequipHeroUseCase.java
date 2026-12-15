@@ -1,12 +1,12 @@
 package hero.application.unequipHero;
 
-import hero.application.HeroAccessDeniedException;
 import hero.application.HeroOutput;
 import hero.application.HeroOutputMapper;
-import hero.application.getHero.HeroNotFoundException;
+import hero.application.OwnedHeroes;
 import hero.application.port.CombatStatus;
+import hero.application.port.EquipmentCatalog;
 import hero.application.port.HeroRepository;
-import hero.application.useItem.HeroOutOfCombatException;
+import hero.application.HeroOutOfCombatException;
 import hero.domain.Hero;
 
 import java.util.Objects;
@@ -17,11 +17,13 @@ public class UnequipHeroUseCase {
 
     private final HeroRepository heroRepository;
     private final CombatStatus combatStatus;
-    private final HeroOutputMapper outputMapper = new HeroOutputMapper();
+    private final HeroOutputMapper outputMapper;
 
-    public UnequipHeroUseCase(HeroRepository heroRepository, CombatStatus combatStatus) {
+    public UnequipHeroUseCase(HeroRepository heroRepository, CombatStatus combatStatus,
+            EquipmentCatalog equipmentCatalog) {
         this.heroRepository = Objects.requireNonNull(heroRepository);
         this.combatStatus = Objects.requireNonNull(combatStatus);
+        this.outputMapper = new HeroOutputMapper(equipmentCatalog);
     }
 
     public HeroOutput unequipWeapon(UUID heroId, UUID authenticatedPlayerId) {
@@ -33,11 +35,7 @@ public class UnequipHeroUseCase {
     }
 
     private HeroOutput unequip(UUID heroId, UUID authenticatedPlayerId, Consumer<Hero> removeEquipment) {
-        Hero hero = heroRepository.fetchById(heroId)
-                .orElseThrow(() -> new HeroNotFoundException(heroId.toString()));
-        if (!hero.isOwnedBy(authenticatedPlayerId)) {
-            throw new HeroAccessDeniedException();
-        }
+        Hero hero = OwnedHeroes.find(heroRepository, heroId, authenticatedPlayerId);
         if (combatStatus.isEliminatedFromOngoingGame(heroId)) {
             throw new HeroOutOfCombatException();
         }

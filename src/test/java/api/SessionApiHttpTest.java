@@ -13,6 +13,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 
+import static api.ApiAssertions.assertError;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
@@ -64,8 +65,8 @@ class SessionApiHttpTest {
 
         assertError(wrongPassword, 401, "INVALID_CREDENTIALS");
         assertError(unknownEmail, 401, "INVALID_CREDENTIALS");
-        assertEquals(JSON.readTree(wrongPassword.body()).path("message"),
-                JSON.readTree(unknownEmail.body()).path("message"));
+        assertEquals(JSON.readTree(wrongPassword.body()).path("description"),
+                JSON.readTree(unknownEmail.body()).path("description"));
     }
 
     @Test
@@ -123,10 +124,5 @@ class SessionApiHttpTest {
             request.header("Authorization", "Bearer " + token);
         }
         return client.send(request.timeout(TIMEOUT).build(), HttpResponse.BodyHandlers.ofString());
-    }
-
-    private void assertError(HttpResponse<String> response, int status, String code) throws Exception {
-        assertEquals(status, response.statusCode(), response.body());
-        assertEquals(code, JSON.readTree(response.body()).path("code").asText());
     }
 }

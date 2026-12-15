@@ -1,6 +1,7 @@
 package hero.api;
 
 import hero.application.HeroOutput;
+import hero.application.InvalidHeroInputException;
 import hero.application.createHero.CreateHeroUseCase;
 import hero.application.equipHero.EquipHeroUseCase;
 import hero.application.getHero.GetHeroUseCase;
@@ -8,7 +9,6 @@ import hero.application.listHeroes.ListHeroesUseCase;
 import hero.application.unequipHero.UnequipHeroUseCase;
 import hero.application.useItem.UseItemUseCase;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -131,7 +131,7 @@ public class HeroResource {
 
     private String requiredEquipmentId(String equipmentId) {
         if (equipmentId == null || equipmentId.isBlank()) {
-            throw new BadRequestException("Le champ equipmentId est obligatoire.");
+            throw new InvalidHeroInputException("Le champ equipmentId est obligatoire.");
         }
         return equipmentId;
     }

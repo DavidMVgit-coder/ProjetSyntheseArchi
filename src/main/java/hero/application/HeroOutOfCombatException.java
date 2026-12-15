@@ -1,4 +1,4 @@
-package hero.application.useItem;
+package hero.application;
 
 public class HeroOutOfCombatException extends RuntimeException {
 

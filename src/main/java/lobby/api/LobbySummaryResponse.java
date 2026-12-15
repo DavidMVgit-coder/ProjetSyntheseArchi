@@ -8,7 +8,7 @@ public record LobbySummaryResponse(
         UUID id,
         UUID hostId,
         int playerCount,
-        int capacity) {
+        int maxPlayers) {
 
     public static LobbySummaryResponse from(LobbySummaryOutput output) {
         return new LobbySummaryResponse(output.id(), output.hostId(), output.playerCount(), output.capacity());

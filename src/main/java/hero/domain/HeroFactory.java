@@ -23,10 +23,9 @@ public final class HeroFactory {
 
         CharacteristicSet characteristics = CharacteristicsFactory.create(baseValues, species);
         HealthPoints healthPoints = new HealthPoints(calculateMaxHpLevel1(heroClass, characteristics));
-        ManaPoints manaPoints = new ManaPoints(heroClass.getMaxManaLevel1());
         Progression progression = new Progression();
 
-        return new Hero(ownerId, name, species, heroClass, characteristics, healthPoints, manaPoints, progression);
+        return new Hero(ownerId, name, species, heroClass, characteristics, healthPoints, progression);
     }
 
     private static int calculateMaxHpLevel1(HeroClass heroClass, CharacteristicSet characteristics) {

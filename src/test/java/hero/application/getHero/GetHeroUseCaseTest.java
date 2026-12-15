@@ -1,13 +1,16 @@
 package hero.application.getHero;
 
 import hero.application.HeroAccessDeniedException;
+import hero.application.HeroNotFoundException;
 import hero.application.HeroOutput;
+import hero.application.InvalidHeroIdException;
 import hero.domain.Characteristic;
 import hero.domain.Hero;
 import hero.domain.HeroClass;
 import hero.domain.HeroFactory;
 import hero.domain.HeroName;
 import hero.domain.Species;
+import hero.infrastructure.InMemoryEquipmentCatalog;
 import hero.infrastructure.InMemoryHeroRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,7 +35,7 @@ class GetHeroUseCaseTest {
     @BeforeEach
     void setUp() {
         repository = new InMemoryHeroRepository();
-        useCase = new GetHeroUseCase(repository);
+        useCase = new GetHeroUseCase(repository, new InMemoryEquipmentCatalog());
     }
 
     @Test
@@ -53,13 +56,14 @@ class GetHeroUseCaseTest {
         assertEquals(0, output.experience());
         assertEquals(thorin.getHealthPoints().getCurrent(), output.currentHitPoints());
         assertEquals(thorin.getHealthPoints().getMaximum(), output.maxHitPoints());
-        assertEquals(thorin.getManaPoints().getCurrent(), output.currentMana());
-        assertEquals(thorin.getManaPoints().getMaximum(), output.maxMana());
-        assertNull(output.weaponId());
-        assertNull(output.armorId());
-        assertEquals(List.of("dagger", "healing-potion"), output.inventory());
-        assertEquals(6, output.characteristics().size());
-        assertEquals(12, output.characteristics().get("CONSTITUTION")); // 10 + 2 bonus DWARF
+        assertEquals(ALICE.toString(), output.playerId());
+        assertNull(output.weapon());
+        assertNull(output.armor());
+        assertEquals(List.of(new HeroOutput.Item("dagger", "Dague"),
+                new HeroOutput.Item("healing-potion", "Potion de soin")), output.inventory());
+        assertEquals(List.of("strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"),
+                List.copyOf(output.abilities().keySet()));
+        assertEquals(new HeroOutput.Ability(12, 1), output.abilities().get("constitution"));
     }
 
     @Test

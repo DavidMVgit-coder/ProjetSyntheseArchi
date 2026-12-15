@@ -1,4 +1,4 @@
-package hero.application.getHero;
+package hero.application;
 
 public class InvalidHeroIdException extends RuntimeException {
 

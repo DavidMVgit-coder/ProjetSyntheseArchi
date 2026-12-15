@@ -55,8 +55,8 @@ public class CreateHeroUseCase {
         baseValues.put(Characteristic.CHARISMA, command.charisma());
 
         Hero hero = HeroFactory.createHeroLevel1(ownerId, name, species, heroClass, baseValues);
-        String weapon = heroClass == HeroClass.WARRIOR ? "longsword" : "bow";
-        String armor = heroClass == HeroClass.WARRIOR ? "chain-mail" : "leather-armor";
+        String weapon = heroClass.getStartingWeaponId();
+        String armor = heroClass.getStartingArmorId();
         Equipment startingWeapon = equipmentCatalog.findById(weapon)
                 .orElseThrow(() -> new IllegalStateException("Arme initiale introuvable : " + weapon));
         Equipment startingArmor = equipmentCatalog.findById(armor)

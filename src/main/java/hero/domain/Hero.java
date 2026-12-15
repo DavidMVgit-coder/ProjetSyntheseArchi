@@ -27,7 +27,7 @@ public class Hero {
     private Progression progression;
     private final List<String> inventory = new ArrayList<>();
     private String weaponId;
-    private String armorId;
+    private Equipment armor;
 
     public Hero(UUID ownerId, HeroName name, Species species, HeroClass heroClass, CharacteristicSet characteristics,
                 HealthPoints healthPoints, Progression progression)
@@ -113,7 +113,7 @@ public class Hero {
 
     public synchronized void equipArmor(Equipment equipment) {
         checkCanEquip(equipment, EquipmentType.ARMOR);
-        armorId = equipment.id();
+        armor = equipment;
     }
 
     public synchronized void unequipWeapon() {
@@ -121,7 +121,7 @@ public class Hero {
     }
 
     public synchronized void unequipArmor() {
-        armorId = null;
+        armor = null;
     }
 
     private synchronized void checkCanEquip(Equipment equipment, EquipmentType expectedType) {
@@ -143,14 +143,11 @@ public class Hero {
     }
 
     public synchronized int getArmorClass() {
-        int dexterityModifier = characteristics.getModifier(Characteristic.DEXTERITY);
-        if ("chain-mail".equals(armorId)) {
-            return 16;
+        if (armor == null) {
+            return 10 + characteristics.getModifier(Characteristic.DEXTERITY);
         }
-        if ("leather-armor".equals(armorId)) {
-            return 11 + dexterityModifier;
-        }
-        return 10 + dexterityModifier;
+        int abilityModifier = armor.ability() == null ? 0 : characteristics.getModifier(armor.ability());
+        return armor.baseArmorClass() + abilityModifier;
     }
 
     public synchronized List<String> getInventory() {
@@ -162,7 +159,7 @@ public class Hero {
     }
 
     public synchronized Optional<String> getArmorId() {
-        return Optional.ofNullable(armorId);
+        return Optional.ofNullable(armor).map(Equipment::id);
     }
 
     public Optional<UUID> getOwnerId() {
